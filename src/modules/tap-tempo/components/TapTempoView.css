@@ -1,0 +1,103 @@
+.tap-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tap-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .tap-hero-grid {
+    grid-template-columns: 1.15fr 1fr;
+    align-items: stretch;
+  }
+}
+
+.tap-pad-btn {
+  width: 100%;
+  min-height: 220px;
+  border-radius: var(--radius-xl);
+  border: 2px solid var(--accent-primary);
+  background: radial-gradient(circle at 50% 35%, var(--accent-primary-soft), var(--bg-elevated) 75%);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  touch-action: manipulation;
+  user-select: none;
+  box-shadow: var(--shadow-md);
+  transition: transform 80ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.tap-pad-btn:hover {
+  border-color: var(--accent-primary-hover);
+}
+
+.tap-pad-btn[data-active='true'] {
+  transform: scale(0.985);
+  border-color: var(--accent-amber);
+  background: radial-gradient(circle at 50% 40%, var(--accent-amber-soft), var(--bg-elevated) 80%);
+}
+
+.tap-pad-label {
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.tap-pad-hint {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.tap-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.tap-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tap-intervals-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tap-interval-chip {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.tap-interval-chip[data-accepted='false'] {
+  border-color: var(--status-warning);
+  background-color: var(--status-warning-soft);
+  color: var(--status-warning);
+  text-decoration: line-through;
+}
+
+.tap-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}

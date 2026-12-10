@@ -1,0 +1,135 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LiveDetectorView } from '../modules/live-detector/components/LiveDetectorView';
+import { LiveDetectorController } from '../modules/live-detector/services/liveDetectorController';
+import { audioContextManager } from '../shared/audio/audioContextManager';
+import { DEFAULT_PREFERENCES } from '../shared/storage/preferencesStore';
+
+function setupMockMediaEnvironment() {
+  const stopTrack = vi.fn();
+  const trackListeners = new Map<string, Set<() => void>>();
+
+  const mockTrack = {
+    kind: 'audio',
+    stop: stopTrack,
+    addEventListener: vi.fn((ev: string, cb: () => void) => {
+      if (!trackListeners.has(ev)) trackListeners.set(ev, new Set());
+      trackListeners.get(ev)!.add(cb);
+    }),
+    removeEventListener: vi.fn((ev: string, cb: () => void) => {
+      trackListeners.get(ev)?.delete(cb);
+    }),
+    emitEnded: () => {
+      trackListeners.get('ended')?.forEach((cb) => cb());
+    },
+  };
+
+  const mockStream = {
+    getTracks: () => [mockTrack],
+    getAudioTracks: () => [mockTrack],
+  } as unknown as MediaStream;
+
+  const getUserMedia = vi.fn(async () => mockStream);
+
+  Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+  Object.defineProperty(navigator, 'mediaDevices', {
+    value: { getUserMedia },
+    configurable: true,
+  });
+
+  const makeNode = () => ({
+    type: 'highpass',
+    frequency: { setValueAtTime: vi.fn() },
+    Q: { setValueAtTime: vi.fn() },
+    gain: { setValueAtTime: vi.fn() },
+    fftSize: 1024,
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    getFloatTimeDomainData: vi.fn((arr: Float32Array) => arr.fill(0)),
+  });
+
+  const mockCtx = {
+    currentTime: 0,
+    state: 'running' as AudioContextState,
+    destination: {},
+    audioWorklet: { addModule: vi.fn(async () => {}) },
+    createMediaStreamSource: vi.fn(() => makeNode()),
+    createBiquadFilter: vi.fn(() => makeNode()),
+    createGain: vi.fn(() => makeNode()),
+    createAnalyser: vi.fn(() => makeNode()),
+  } as unknown as AudioContext;
+
+  // Ensure AudioContext constructor exists for capability detection
+  vi.stubGlobal('AudioContext', function MockAudioContext() {
+    return mockCtx;
+  });
+  vi.stubGlobal('AudioWorkletNode', undefined); // Test AnalyserNode path cleanly in jsdom
+
+  vi.spyOn(audioContextManager, 'ensureResumed').mockResolvedValue(mockCtx);
+  const releaseSpy = vi.spyOn(audioContextManager, 'releaseContext').mockImplementation(() => {});
+
+  return { mockTrack, stopTrack, getUserMedia, releaseSpy };
+}
+
+describe('LiveDetectorController & LiveDetectorView', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('initializes microphone on start, handles track disconnection, and cleans up resources on stop', async () => {
+    const { mockTrack, stopTrack, getUserMedia, releaseSpy } = setupMockMediaEnvironment();
+    const snapshots: string[] = [];
+
+    const controller = new LiveDetectorController(DEFAULT_PREFERENCES.liveDetector, {
+      onSnapshot: (s) => snapshots.push(s.status),
+    });
+
+    await controller.start();
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(controller.getIsRunning()).toBe(true);
+    expect(snapshots).toContain('listening');
+
+    // Simulate unplugging mic mid-session
+    mockTrack.emitEnded();
+    expect(controller.getIsRunning()).toBe(false);
+    expect(stopTrack).toHaveBeenCalled();
+    expect(releaseSpy).toHaveBeenCalledWith('live-bpm-detector');
+    expect(snapshots.at(-1)).toBe('error');
+
+    // Repeated start / stop remains clean
+    await controller.start();
+    controller.stop();
+    expect(controller.getIsRunning()).toBe(false);
+  });
+
+  it('handles permission denial and missing microphone errors gracefully in the UI', async () => {
+    const { getUserMedia } = setupMockMediaEnvironment();
+    getUserMedia.mockRejectedValueOnce(new DOMException('Permission denied', 'NotAllowedError'));
+
+    render(
+      <LiveDetectorView
+        settings={DEFAULT_PREFERENCES.liveDetector}
+        onUpdateSettings={vi.fn()}
+      />,
+    );
+
+    const startBtn = screen.getByRole('button', { name: /start live detection/i });
+    fireEvent.click(startBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/permission was denied/i);
+    });
+
+    getUserMedia.mockRejectedValueOnce(new DOMException('No device', 'NotFoundError'));
+    fireEvent.click(startBtn);
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/no microphone was found/i);
+    });
+  });
+});

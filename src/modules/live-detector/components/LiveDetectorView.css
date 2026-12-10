@@ -1,0 +1,58 @@
+.live-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.live-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-meter-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.live-level-track {
+  height: 14px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.live-level-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-amber));
+  transform-origin: left center;
+  transition: width 60ms linear;
+}
+
+.onset-led {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  transition: background-color 60ms ease, border-color 60ms ease, transform 60ms ease;
+}
+
+.onset-led[data-pulse='true'] {
+  background-color: var(--accent-amber);
+  border-color: var(--accent-amber);
+  transform: scale(1.12);
+}
+
+.live-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}

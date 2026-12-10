@@ -1,0 +1,182 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AudioAnalyzerView } from '../modules/audio-analyzer/components/AudioAnalyzerView';
+import { LiveDetectorView } from '../modules/live-detector/components/LiveDetectorView';
+import { MetronomeView } from '../modules/metronome/components/MetronomeView';
+import { TapTempoView } from '../modules/tap-tempo/components/TapTempoView';
+import { PwaUpdateBanner } from '../shared/components/PwaUpdateBanner';
+import { useInstallPrompt } from '../shared/hooks/useInstallPrompt';
+import { useOnlineStatus } from '../shared/hooks/useOnlineStatus';
+import {
+  addAnalyzerHistoryEntry,
+  DEFAULT_PREFERENCES,
+  loadPreferences,
+  saveLastModule,
+  saveLiveDetectorSettings,
+  saveMetronomeConfig,
+  saveTapTempoSettings,
+  saveThemePreference,
+} from '../shared/storage/preferencesStore';
+import type {
+  AnalyzerHistoryEntry,
+  AppPreferences,
+  LiveDetectorSettings,
+  MetronomePersistedConfig,
+  ModuleId,
+  TapTempoSettings,
+  ThemeMode,
+} from '../shared/types/app';
+import { AppShell } from './layouts/AppShell';
+import { getModuleFromHash, MODULES } from './navigation/modules';
+
+function applyThemeAttribute(theme: ThemeMode): void {
+  document.documentElement.setAttribute('data-theme', theme);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'dark' ? '#0b0e14' : '#eef2f7');
+  }
+}
+
+export function App() {
+  const [prefs, setPrefs] = useState<AppPreferences>(DEFAULT_PREFERENCES);
+  const [activeModule, setActiveModule] = useState<ModuleId>(() => {
+    return getModuleFromHash(window.location.hash) ?? DEFAULT_PREFERENCES.lastModule;
+  });
+  const [isAudioActive, setIsAudioActive] = useState(false);
+
+  const isOnline = useOnlineStatus();
+  const { canInstall, triggerInstall } = useInstallPrompt();
+
+  useEffect(() => {
+    let mounted = true;
+    void loadPreferences().then((loaded) => {
+      if (!mounted) return;
+      setPrefs(loaded);
+      applyThemeAttribute(loaded.theme);
+      if (!getModuleFromHash(window.location.hash)) {
+        setActiveModule(loaded.lastModule);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    applyThemeAttribute(prefs.theme);
+  }, [prefs.theme]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const fromHash = getModuleFromHash(window.location.hash);
+      if (fromHash) {
+        setActiveModule(fromHash);
+        void saveLastModule(fromHash);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleSelectModule = useCallback((id: ModuleId) => {
+    setActiveModule(id);
+    window.location.hash = `#/${id}`;
+    void saveLastModule(id);
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setPrefs((prev) => {
+      const nextTheme: ThemeMode = prev.theme === 'dark' ? 'light' : 'dark';
+      void saveThemePreference(nextTheme);
+      return { ...prev, theme: nextTheme };
+    });
+  }, []);
+
+  const handleUpdateTapSettings = useCallback((next: TapTempoSettings) => {
+    setPrefs((prev) => ({ ...prev, tapTempo: next }));
+    void saveTapTempoSettings(next);
+  }, []);
+
+  const handleUpdateLiveSettings = useCallback((next: LiveDetectorSettings) => {
+    setPrefs((prev) => ({ ...prev, liveDetector: next }));
+    void saveLiveDetectorSettings(next);
+  }, []);
+
+  const handleUpdateMetronomeConfig = useCallback((next: MetronomePersistedConfig) => {
+    setPrefs((prev) => ({ ...prev, metronome: next, lastBpm: next.bpm }));
+    void saveMetronomeConfig(next);
+  }, []);
+
+  const handleRecordAnalyzerHistory = useCallback((entry: AnalyzerHistoryEntry) => {
+    void addAnalyzerHistoryEntry(entry).then((nextHistory) => {
+      setPrefs((prev) => ({
+        ...prev,
+        recentAnalyses: nextHistory,
+        lastBpm: Math.round(entry.bpm),
+      }));
+    });
+  }, []);
+
+  const handleSendBpmToMetronome = useCallback(
+    (bpm: number) => {
+      setPrefs((prev) => {
+        const nextMetronome = { ...prev.metronome, bpm };
+        void saveMetronomeConfig(nextMetronome);
+        return { ...prev, metronome: nextMetronome, lastBpm: bpm };
+      });
+      handleSelectModule('metronome');
+    },
+    [handleSelectModule],
+  );
+
+  const currentModule = MODULES.find((m) => m.id === activeModule) ?? MODULES[0]!;
+
+  return (
+    <AppShell
+      activeModule={activeModule}
+      onSelectModule={handleSelectModule}
+      theme={prefs.theme}
+      onToggleTheme={handleToggleTheme}
+      isOnline={isOnline}
+      canInstall={canInstall}
+      onInstall={() => {
+        void triggerInstall();
+      }}
+      banner={<PwaUpdateBanner isAudioActive={isAudioActive} />}
+    >
+      <div className="module-header">
+        <div>
+          <h2 className="module-title">{currentModule.label}</h2>
+          <p className="module-description">{currentModule.description}</p>
+        </div>
+      </div>
+
+      {activeModule === 'analyzer' ? (
+        <AudioAnalyzerView
+          recentAnalyses={prefs.recentAnalyses}
+          onRecordHistory={handleRecordAnalyzerHistory}
+          onSendToMetronome={handleSendBpmToMetronome}
+          onPlaybackActiveChange={setIsAudioActive}
+        />
+      ) : activeModule === 'live' ? (
+        <LiveDetectorView
+          settings={prefs.liveDetector}
+          onUpdateSettings={handleUpdateLiveSettings}
+          onSendToMetronome={handleSendBpmToMetronome}
+          onActiveChange={setIsAudioActive}
+        />
+      ) : activeModule === 'tap' ? (
+        <TapTempoView
+          settings={prefs.tapTempo}
+          onUpdateSettings={handleUpdateTapSettings}
+          onSendToMetronome={handleSendBpmToMetronome}
+        />
+      ) : (
+        <MetronomeView
+          config={prefs.metronome}
+          onUpdateConfig={handleUpdateMetronomeConfig}
+          onPlaybackActiveChange={setIsAudioActive}
+        />
+      )}
+    </AppShell>
+  );
+}
