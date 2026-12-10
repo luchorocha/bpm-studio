@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { Capacitor } from '@capacitor/core';
 
 export interface SwUpdateState {
   offlineReady: boolean;
@@ -20,6 +21,13 @@ class ServiceWorkerController {
       return;
     }
     this.initialized = true;
+
+    // In the native Capacitor shell the web assets are bundled on-device and
+    // always available offline, so a service worker would only add stale-cache
+    // risk with no benefit. Registration stays web-only.
+    if (Capacitor.isNativePlatform()) {
+      return;
+    }
 
     try {
       this.updateFn = registerSW({
