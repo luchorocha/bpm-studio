@@ -62,12 +62,12 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
-  height: var(--header-height);
+  min-height: calc(var(--header-height) + var(--safe-area-top));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 16px;
+  padding: var(--safe-area-top) calc(16px + var(--safe-area-right)) 0 calc(16px + var(--safe-area-left));
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -199,11 +199,11 @@ button {
 /* Desktop / Tablet Sidebar */
 .app-sidebar {
   display: none;
-  width: var(--sidebar-width);
+  width: calc(var(--sidebar-width) + var(--safe-area-left));
   flex-shrink: 0;
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border-subtle);
-  padding: 16px 12px;
+  padding: 16px 12px calc(16px + var(--safe-area-bottom)) calc(12px + var(--safe-area-left));
   flex-direction: column;
   justify-content: space-between;
   gap: 16px;
@@ -256,7 +256,8 @@ button {
 .app-main {
   flex: 1;
   min-width: 0;
-  padding: 14px 12px calc(var(--nav-mobile-height) + 18px + env(safe-area-inset-bottom, 0px));
+  padding: 14px calc(12px + var(--safe-area-right)) calc(var(--nav-mobile-height) + 18px + var(--safe-area-bottom))
+    calc(12px + var(--safe-area-left));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -272,8 +273,8 @@ button {
   right: 0;
   bottom: 0;
   z-index: 35;
-  height: calc(var(--nav-mobile-height) + env(safe-area-inset-bottom, 0px));
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  height: calc(var(--nav-mobile-height) + var(--safe-area-bottom));
+  padding: 6px calc(8px + var(--safe-area-right)) calc(6px + var(--safe-area-bottom)) calc(8px + var(--safe-area-left));
   background-color: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: grid;
@@ -318,7 +319,7 @@ button {
   }
 
   .app-main {
-    padding: 24px 28px 36px;
+    padding: 24px calc(28px + var(--safe-area-right)) calc(36px + var(--safe-area-bottom)) 28px;
   }
 }
 

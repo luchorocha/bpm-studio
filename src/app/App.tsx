@@ -1,3 +1,4 @@
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { useCallback, useEffect, useState } from 'react';
 import { AudioAnalyzerView } from '../modules/audio-analyzer/components/AudioAnalyzerView';
 import { LiveDetectorView } from '../modules/live-detector/components/LiveDetectorView';
@@ -33,6 +34,17 @@ function applyThemeAttribute(theme: ThemeMode): void {
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
     metaTheme.setAttribute('content', theme === 'dark' ? '#0b0e14' : '#eef2f7');
+  }
+  if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('SystemBars')) {
+    try {
+      void SystemBars.setStyle({
+        style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+      }).catch(() => {
+        // Ignore bridge errors if the native plugin is unavailable in test mocks.
+      });
+    } catch {
+      // Ignore synchronous unavailability when platform bridge is mocked.
+    }
   }
 }
 

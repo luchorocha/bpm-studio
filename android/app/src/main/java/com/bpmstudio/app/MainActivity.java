@@ -8,7 +8,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+        // Enable edge-to-edge before super.onCreate so Capacitor's SystemBars plugin
+        // configures WindowInsets and light/dark bar appearance on top of it.
         EdgeToEdge.enable(this);
+        super.onCreate(savedInstanceState);
     }
 }

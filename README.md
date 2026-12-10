@@ -28,6 +28,11 @@ An offline-first, installable Progressive Web Application (PWA) for analyzing, d
 - **Zero CSS framework / zero external font CDNs**: Modular CSS with custom properties (`src/styles/tokens.css`, `src/styles/global.css`) and system/monospace font stacks keep the app offline-complete.
 - **Vitest + React Testing Library + `fake-indexeddb`**: Unit, DSP algorithm, scheduler timing, and IndexedDB persistence verification.
 
+## Style & UX Guidelines
+
+- [`docs/STYLE_AND_UX_GUIDELINES.md`](./docs/STYLE_AND_UX_GUIDELINES.md) — Canonical reference for color/theme tokens, mobile-first touch targets, button sizing hierarchy, header burger menu restraint, and accessibility/audio UX rules.
+- [`AGENTS.md`](./AGENTS.md) & [`.agents/rules/style-and-ux.md`](./.agents/rules/style-and-ux.md) — Project-level instructions and enforced UI/UX rules for AI coding agents.
+
 ## Development & Build
 
 ```bash
