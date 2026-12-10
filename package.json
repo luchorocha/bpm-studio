@@ -13,6 +13,8 @@
     "test:watch": "vitest",
     "native:sync": "npm run build && cap sync",
     "native:android": "npm run build && cap sync android && cap open android",
+    "native:android:apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "native:android:run": "bash scripts/android-run.sh",
     "native:ios": "npm run build && cap sync ios && cap open ios"
   },
   "dependencies": {

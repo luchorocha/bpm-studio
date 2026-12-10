@@ -44,6 +44,43 @@ npm run build       # Type-check + production bundle + Service Worker in dist/
 npm run preview     # Serve production dist/ locally
 ```
 
+### Android APK (CLI)
+
+Build a debug APK from the command line without opening Android Studio:
+
+```bash
+npm run native:android:apk
+```
+
+This builds `dist/`, syncs web assets into `android/`, and runs `./gradlew assembleDebug`, producing:
+
+- `android/app/build/outputs/apk/debug/app-debug.apk`
+
+Install and launch the built debug APK directly onto a USB-connected device or emulator (with USB debugging enabled):
+
+```bash
+npm run native:android:run
+```
+
+Pass `--build` to rebuild the debug APK before installing and launching:
+
+```bash
+npm run native:android:run -- --build
+```
+
+For a signed release APK (requires a `.jks` / `.keystore` file kept outside version control):
+
+```bash
+npm run build && npx cap sync android
+npx cap build android \
+  --androidreleasetype APK \
+  --keystorepath /absolute/path/to/release.jks \
+  --keystorepass "<store-password>" \
+  --keystorealias "<key-alias>" \
+  --keystorealiaspass "<key-password>" \
+  --signing-type apksigner
+```
+
 ## PWA Installation & Offline Verification
 
 1. Build and serve the production output over `localhost` or HTTPS:
