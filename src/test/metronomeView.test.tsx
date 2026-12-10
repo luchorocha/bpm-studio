@@ -35,6 +35,11 @@ describe('MetronomeView UI & Configuration', () => {
       />,
     );
 
+    // Meter controls are tucked into the settings drawer, not the main hero.
+    expect(screen.queryByRole('button', { name: '6/8' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /open metronome settings/i }));
+    expect(screen.getByRole('dialog', { name: /metronome settings/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '6/8' }));
     expect(onUpdateConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({

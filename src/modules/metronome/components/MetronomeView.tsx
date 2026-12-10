@@ -3,6 +3,11 @@ import { getAudioCapabilities } from '../../../shared/audio/audioContextManager'
 import { BpmReadout } from '../../../shared/components/BpmReadout';
 import { Card } from '../../../shared/components/Card';
 import { PlayIcon, StopIcon } from '../../../shared/components/Icons';
+import {
+  SettingsButton,
+  SettingsDrawer,
+  SettingsSection,
+} from '../../../shared/components/SettingsDrawer';
 import { StatusBanner } from '../../../shared/components/StatusBanner';
 import type { MetronomePersistedConfig } from '../../../shared/types/app';
 import { MetronomeScheduler } from '../audio/metronomeScheduler';
@@ -54,6 +59,7 @@ export function MetronomeView({
 
   const [bpmDraft, setBpmDraft] = useState(String(config.bpm));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [playback, setPlayback] = useState<MetronomePlaybackSnapshot>({
     isPlaying: false,
     isCountIn: false,
@@ -197,6 +203,14 @@ export function MetronomeView({
 
   const unitDescription = getTempoUnitDescription(sig, config.compoundGrouping);
 
+  const playbackLabel = playback.isPlaying
+    ? playback.isCountIn
+      ? `Count-in ${playback.currentMeasure}/${config.countInMeasures}`
+      : config.fixedMeasures !== null
+        ? `Bar ${playback.currentMeasure}/${config.fixedMeasures}`
+        : `Bar ${playback.currentMeasure}`
+    : 'Stopped';
+
   return (
     <div className="metronome-layout">
       {!capabilities.webAudioSupported ? (
@@ -217,7 +231,14 @@ export function MetronomeView({
         </StatusBanner>
       ) : null}
 
-      <Card>
+      <Card
+        headerAction={
+          <SettingsButton
+            label="Open metronome settings"
+            onClick={() => setSettingsOpen(true)}
+          />
+        }
+      >
         <div className="metronome-hero">
           <BpmReadout
             value={config.bpm}
@@ -225,20 +246,13 @@ export function MetronomeView({
             ariaLabel={`Metronome tempo ${config.bpm} BPM, ${unitDescription}`}
             sublabel={
               <div className="metronome-status-row">
-                <span className="badge badge-accent">{sig.label}</span>
-                {playback.isPlaying ? (
-                  <span
-                    className={`badge ${playback.isCountIn ? 'badge-warning' : 'badge-success'} tabular-nums`}
-                  >
-                    {playback.isCountIn
-                      ? `Count-in Bar ${playback.currentMeasure}/${config.countInMeasures}`
-                      : config.fixedMeasures !== null
-                        ? `Bar ${playback.currentMeasure}/${config.fixedMeasures}`
-                        : `Bar ${playback.currentMeasure}`}
-                  </span>
-                ) : (
-                  <span className="badge">Stopped</span>
-                )}
+                <span className="metronome-meta">{sig.label}</span>
+                <span
+                  className="metronome-meta tabular-nums"
+                  data-active={playback.isPlaying ? 'true' : 'false'}
+                >
+                  {playbackLabel}
+                </span>
               </div>
             }
           />
@@ -270,8 +284,7 @@ export function MetronomeView({
 
           <div className="field-group">
             <label className="field-label" htmlFor="metronome-bpm-slider">
-              <span>Tempo Slider ({MIN_METRONOME_BPM}–{MAX_METRONOME_BPM} BPM)</span>
-              <span className="tabular-nums">{config.bpm} BPM</span>
+              Tempo
             </label>
             <input
               id="metronome-bpm-slider"
@@ -328,9 +341,16 @@ export function MetronomeView({
         </div>
       </Card>
 
-      <div className="metronome-config-grid">
-        <Card title="Meter & Subdivisions" subtitle="Click beat pads above to toggle individual accents">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title="Metronome Settings"
+      >
+        <SettingsSection
+          title="Meter & Subdivisions"
+          description="Tap the beat cells above to toggle individual accents."
+        >
+          <div className="settings-stack">
             <div className="field-group">
               <span className="field-label">Time Signature</span>
               <div className="segmented-group" role="group" aria-label="Time signature presets">
@@ -391,10 +411,10 @@ export function MetronomeView({
               </div>
             </div>
           </div>
-        </Card>
+        </SettingsSection>
 
-        <Card title="Sound, Volume & Practice Options">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <SettingsSection title="Sound & Practice">
+          <div className="settings-stack">
             <div className="field-group">
               <label className="field-label" htmlFor="metronome-sound-select">
                 Click Sound
@@ -437,7 +457,7 @@ export function MetronomeView({
               />
             </div>
 
-            <div className="grid-2">
+            <div className="settings-grid-2">
               <div className="field-group">
                 <label className="field-label" htmlFor="metronome-count-in">
                   Count-in
@@ -484,8 +504,8 @@ export function MetronomeView({
               </div>
             </div>
           </div>
-        </Card>
-      </div>
+        </SettingsSection>
+      </SettingsDrawer>
     </div>
   );
 }

@@ -156,9 +156,6 @@ export function AppShell({
 
           <div className="sidebar-meta">
             <strong>100% Local Processing</strong>
-            <p style={{ margin: '6px 0 0' }}>
-              All decoding, microphone analysis, and synthesis run locally in your browser.
-            </p>
           </div>
         </aside>
 

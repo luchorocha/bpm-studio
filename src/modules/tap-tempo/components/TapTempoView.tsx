@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card } from '../../../shared/components/Card';
 import { ResetIcon } from '../../../shared/components/Icons';
+import {
+  SettingsButton,
+  SettingsDrawer,
+  SettingsSection,
+} from '../../../shared/components/SettingsDrawer';
 import { StatusBanner } from '../../../shared/components/StatusBanner';
 import type { TapTempoSettings } from '../../../shared/types/app';
 import {
@@ -40,6 +45,7 @@ export function TapTempoView({
 
   const [tapState, setTapState] = useState(() => createInitialTapState(1));
   const [flashActive, setFlashActive] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const flashTimerRef = useRef<number | null>(null);
   const inactivityTimerRef = useRef<number | null>(null);
   const configRef = useRef(config);
@@ -113,16 +119,16 @@ export function TapTempoView({
   const displayedRounded =
     tapState.displayedBpm !== null ? Math.round(tapState.displayedBpm) : '--';
 
-  const stabilityBadge = (() => {
+  const stabilityLabel = (() => {
     switch (tapState.stability) {
       case 'steady':
-        return <span className="badge badge-success">Steady</span>;
+        return 'Steady';
       case 'variable':
-        return <span className="badge badge-warning">Variable</span>;
+        return 'Variable';
       case 'collecting':
-        return <span className="badge badge-accent">Collecting</span>;
+        return 'Collecting';
       default:
-        return <span className="badge">Ready</span>;
+        return 'Ready';
     }
   })();
 
@@ -148,7 +154,14 @@ export function TapTempoView({
 
   return (
     <div className="tap-layout">
-      <Card>
+      <Card
+        headerAction={
+          <SettingsButton
+            label="Open tap tempo settings"
+            onClick={() => setSettingsOpen(true)}
+          />
+        }
+      >
         <div
           className="sr-only"
           role="status"
@@ -175,19 +188,9 @@ export function TapTempoView({
             }
           }}
         >
-          <div className="tap-stats-row">
-            {stabilityBadge}
-            <span className="badge tabular-nums">Taps: {tapState.tapCount}</span>
-            {tapState.displayedBpm !== null ? (
-              <span className="badge tabular-nums">
-                Exact: {tapState.displayedBpm.toFixed(1)}
-              </span>
-            ) : null}
-            {tapState.multiplier !== 1 && tapState.measuredBpm !== null ? (
-              <span className="badge tabular-nums">
-                Raw: {tapState.measuredBpm.toFixed(1)}
-              </span>
-            ) : null}
+          <div className="tap-pad-meta">
+            <span className="tap-pad-stat">{stabilityLabel}</span>
+            <span className="tap-pad-stat tabular-nums">Taps: {tapState.tapCount}</span>
           </div>
 
           <div className="tap-pad-readout">
@@ -195,7 +198,7 @@ export function TapTempoView({
             <div className="tap-pad-unit">{unitLabel}</div>
           </div>
 
-          <span className="tap-pad-hint">Tap anywhere in box • Spacebar</span>
+          <span className="tap-pad-hint">Tap anywhere • Spacebar</span>
         </button>
 
         <div className="tap-controls-row">
@@ -264,86 +267,92 @@ export function TapTempoView({
         </StatusBanner>
       ) : null}
 
-      <Card
-        title="Recent Interval History"
-        subtitle="Median-filtered intervals in milliseconds (crossed items were rejected as outliers)"
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title="Tap Tempo Settings"
       >
-        {tapState.recentIntervals.length === 0 ? (
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Tap at least twice to inspect interval consistency.
-          </p>
-        ) : (
-          <div className="tap-intervals-list" aria-label="Recent tap intervals">
-            {tapState.recentIntervals.map((sample, idx) => (
-              <span
-                key={`${idx}-${sample.intervalMs}`}
-                className="tap-interval-chip"
-                data-accepted={sample.accepted ? 'true' : 'false'}
-                title={
-                  sample.accepted
-                    ? `${Math.round(sample.instantBpm)} BPM`
-                    : 'Rejected statistical outlier'
+        <SettingsSection title="Tempo Bounds">
+          <div className="tap-settings-grid">
+            <div className="field-group">
+              <label className="field-label" htmlFor="tap-min-bpm">
+                Min BPM
+              </label>
+              <input
+                id="tap-min-bpm"
+                type="number"
+                className="input-control tabular-nums"
+                min={20}
+                max={settings.maxBpm - 10}
+                value={settings.minBpm}
+                onChange={(e) => handleBoundsChange('minBpm', Number(e.target.value))}
+              />
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="tap-max-bpm">
+                Max BPM
+              </label>
+              <input
+                id="tap-max-bpm"
+                type="number"
+                className="input-control tabular-nums"
+                min={settings.minBpm + 10}
+                max={400}
+                value={settings.maxBpm}
+                onChange={(e) => handleBoundsChange('maxBpm', Number(e.target.value))}
+              />
+            </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="tap-reset-timeout">
+                Auto-Reset Timeout
+              </label>
+              <select
+                id="tap-reset-timeout"
+                className="select-control"
+                value={settings.inactivityResetMs}
+                onChange={(e) =>
+                  handleBoundsChange('inactivityResetMs', Number(e.target.value))
                 }
               >
-                {Math.round(sample.intervalMs)} ms
-              </span>
-            ))}
+                <option value={2000}>2.0 seconds</option>
+                <option value={2500}>2.5 seconds</option>
+                <option value={3500}>3.5 seconds</option>
+                <option value={5000}>5.0 seconds</option>
+              </select>
+            </div>
           </div>
-        )}
-      </Card>
+        </SettingsSection>
 
-      <Card title="Tap Tempo Settings">
-        <div className="tap-settings-grid">
-          <div className="field-group">
-            <label className="field-label" htmlFor="tap-min-bpm">
-              Min BPM
-            </label>
-            <input
-              id="tap-min-bpm"
-              type="number"
-              className="input-control tabular-nums"
-              min={20}
-              max={settings.maxBpm - 10}
-              value={settings.minBpm}
-              onChange={(e) => handleBoundsChange('minBpm', Number(e.target.value))}
-            />
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="tap-max-bpm">
-              Max BPM
-            </label>
-            <input
-              id="tap-max-bpm"
-              type="number"
-              className="input-control tabular-nums"
-              min={settings.minBpm + 10}
-              max={400}
-              value={settings.maxBpm}
-              onChange={(e) => handleBoundsChange('maxBpm', Number(e.target.value))}
-            />
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="tap-reset-timeout">
-              Auto-Reset Timeout
-            </label>
-            <select
-              id="tap-reset-timeout"
-              className="select-control"
-              value={settings.inactivityResetMs}
-              onChange={(e) =>
-                handleBoundsChange('inactivityResetMs', Number(e.target.value))
-              }
-            >
-              <option value={2000}>2.0 seconds</option>
-              <option value={2500}>2.5 seconds</option>
-              <option value={3500}>3.5 seconds</option>
-              <option value={5000}>5.0 seconds</option>
-            </select>
-          </div>
-        </div>
-      </Card>
+        <SettingsSection
+          title="Interval History"
+          description="Median-filtered intervals in milliseconds. Struck-through values were rejected as outliers."
+        >
+          {tapState.recentIntervals.length === 0 ? (
+            <p className="settings-empty">
+              Tap at least twice to inspect interval consistency.
+            </p>
+          ) : (
+            <div className="tap-intervals-list" aria-label="Recent tap intervals">
+              {tapState.recentIntervals.map((sample, idx) => (
+                <span
+                  key={`${idx}-${sample.intervalMs}`}
+                  className="tap-interval-chip"
+                  data-accepted={sample.accepted ? 'true' : 'false'}
+                  title={
+                    sample.accepted
+                      ? `${Math.round(sample.instantBpm)} BPM`
+                      : 'Rejected statistical outlier'
+                  }
+                >
+                  {Math.round(sample.intervalMs)} ms
+                </span>
+              ))}
+            </div>
+          )}
+        </SettingsSection>
+      </SettingsDrawer>
     </div>
   );
 }

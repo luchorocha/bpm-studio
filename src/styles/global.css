@@ -244,12 +244,24 @@ button {
 }
 
 .sidebar-meta {
-  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
   border-radius: var(--radius-md);
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+.sidebar-meta::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-primary);
 }
 
 /* Main Workspace */
@@ -346,6 +358,10 @@ button {
   margin-bottom: 14px;
 }
 
+.studio-card-action {
+  margin-left: auto;
+}
+
 .studio-card-title {
   margin: 0;
   font-size: 1rem;
@@ -372,12 +388,6 @@ button {
   font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-}
-
-.module-description {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
 }
 
 .btn {
@@ -441,6 +451,33 @@ button {
 .btn-ghost:hover:not(:disabled) {
   background-color: var(--bg-interactive);
   border-color: var(--border-subtle);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-secondary);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background-color: var(--bg-interactive);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .badge {
@@ -545,6 +582,10 @@ button {
   color: var(--text-muted);
 }
 
+.bpm-readout-sublabel {
+  margin-top: 10px;
+}
+
 /* Form Controls */
 .field-group {
   display: flex;
@@ -599,18 +640,6 @@ button {
   background-color: var(--accent-primary-soft);
   border-color: var(--accent-primary);
   color: var(--accent-primary);
-}
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-
-@media (min-width: 768px) {
-  .grid-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

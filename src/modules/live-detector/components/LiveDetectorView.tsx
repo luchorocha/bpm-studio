@@ -3,6 +3,11 @@ import { getAudioCapabilities } from '../../../shared/audio/audioContextManager'
 import { BpmReadout } from '../../../shared/components/BpmReadout';
 import { Card } from '../../../shared/components/Card';
 import { MicIcon, StopIcon } from '../../../shared/components/Icons';
+import {
+  SettingsButton,
+  SettingsDrawer,
+  SettingsSection,
+} from '../../../shared/components/SettingsDrawer';
 import { StatusBanner } from '../../../shared/components/StatusBanner';
 import type { LiveDetectorSettings } from '../../../shared/types/app';
 import { LiveDetectorController } from '../services/liveDetectorController';
@@ -35,6 +40,7 @@ export function LiveDetectorView({
 }: LiveDetectorViewProps) {
   const capabilities = useMemo(() => getAudioCapabilities(), []);
   const [snapshot, setSnapshot] = useState<LiveDetectorSnapshot>(INITIAL_SNAPSHOT);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const controllerRef = useRef<LiveDetectorController | null>(null);
   const latestSnapshotRef = useRef<LiveDetectorSnapshot>(INITIAL_SNAPSHOT);
@@ -186,10 +192,17 @@ export function LiveDetectorView({
       ) : null}
 
       <StatusBanner variant="info">
-        Microphone access is used exclusively to analyze rhythmic transients locally on your device. No audio is recorded, saved, or transmitted.
+        Analyzed locally on your device — no audio is recorded or transmitted.
       </StatusBanner>
 
-      <Card>
+      <Card
+        headerAction={
+          <SettingsButton
+            label="Open live detector settings"
+            onClick={() => setSettingsOpen(true)}
+          />
+        }
+      >
         <BpmReadout
           value={snapshot.status === 'locked' && snapshot.bpm !== null ? snapshot.bpm : '--'}
           unitLabel={
@@ -208,21 +221,16 @@ export function LiveDetectorView({
             <div className="live-hero-meta">
               {statusBadge}
               {isRunning ? (
-                <span className="badge tabular-nums">
-                  Stability: {Math.round(snapshot.confidence * 100)}%
+                <span className="live-meta tabular-nums">
+                  Stability {Math.round(snapshot.confidence * 100)}%
                 </span>
-              ) : null}
-              {!capabilities.audioWorkletSupported && capabilities.webAudioSupported ? (
-                <span className="badge">Compatibility mode (AnalyserNode)</span>
               ) : null}
             </div>
           }
         />
 
         <div className="live-meter-row" aria-label="Microphone input level and onset indicator">
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-            Input
-          </span>
+          <span className="live-meter-label">Input</span>
           <div className="live-level-track">
             <div ref={levelBarRef} className="live-level-fill" />
           </div>
@@ -235,7 +243,7 @@ export function LiveDetectorView({
           />
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
+        <div className="live-actions">
           <button
             type="button"
             className={`btn live-toggle-btn ${isRunning ? 'btn-danger' : 'btn-primary'}`}
@@ -262,61 +270,75 @@ export function LiveDetectorView({
         </div>
       </Card>
 
-      <Card title="Detection Settings" subtitle="Tune sensitivity and tempo bounds for your environment">
-        <div className="live-controls-grid">
-          <div className="field-group">
-            <label className="field-label" htmlFor="live-sensitivity">
-              <span>Transient Sensitivity</span>
-              <span className="tabular-nums">{Math.round(settings.sensitivity * 100)}%</span>
-            </label>
-            <input
-              id="live-sensitivity"
-              type="range"
-              className="range-control"
-              min={0.1}
-              max={0.95}
-              step={0.05}
-              value={settings.sensitivity}
-              onChange={(e) =>
-                onUpdateSettings({
-                  ...settings,
-                  sensitivity: Number(e.target.value),
-                })
-              }
-            />
-          </div>
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title="Live Detector Settings"
+      >
+        <SettingsSection title="Detection">
+          <div className="live-controls-grid">
+            <div className="field-group">
+              <label className="field-label" htmlFor="live-sensitivity">
+                <span>Transient Sensitivity</span>
+                <span className="tabular-nums">{Math.round(settings.sensitivity * 100)}%</span>
+              </label>
+              <input
+                id="live-sensitivity"
+                type="range"
+                className="range-control"
+                min={0.1}
+                max={0.95}
+                step={0.05}
+                value={settings.sensitivity}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    ...settings,
+                    sensitivity: Number(e.target.value),
+                  })
+                }
+              />
+            </div>
 
-          <div className="field-group">
-            <label className="field-label" htmlFor="live-min-bpm">
-              Min BPM
-            </label>
-            <input
-              id="live-min-bpm"
-              type="number"
-              className="input-control tabular-nums"
-              min={35}
-              max={settings.maxBpm - 10}
-              value={settings.minBpm}
-              onChange={(e) => handleRangeChange('minBpm', Number(e.target.value))}
-            />
-          </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="live-min-bpm">
+                Min BPM
+              </label>
+              <input
+                id="live-min-bpm"
+                type="number"
+                className="input-control tabular-nums"
+                min={35}
+                max={settings.maxBpm - 10}
+                value={settings.minBpm}
+                onChange={(e) => handleRangeChange('minBpm', Number(e.target.value))}
+              />
+            </div>
 
-          <div className="field-group">
-            <label className="field-label" htmlFor="live-max-bpm">
-              Max BPM
-            </label>
-            <input
-              id="live-max-bpm"
-              type="number"
-              className="input-control tabular-nums"
-              min={settings.minBpm + 10}
-              max={260}
-              value={settings.maxBpm}
-              onChange={(e) => handleRangeChange('maxBpm', Number(e.target.value))}
-            />
+            <div className="field-group">
+              <label className="field-label" htmlFor="live-max-bpm">
+                Max BPM
+              </label>
+              <input
+                id="live-max-bpm"
+                type="number"
+                className="input-control tabular-nums"
+                min={settings.minBpm + 10}
+                max={260}
+                value={settings.maxBpm}
+                onChange={(e) => handleRangeChange('maxBpm', Number(e.target.value))}
+              />
+            </div>
           </div>
-        </div>
-      </Card>
+        </SettingsSection>
+
+        {!capabilities.audioWorkletSupported && capabilities.webAudioSupported ? (
+          <SettingsSection title="Engine">
+            <p className="settings-empty">
+              Running in compatibility mode using the AnalyserNode fallback.
+            </p>
+          </SettingsSection>
+        ) : null}
+      </SettingsDrawer>
     </div>
   );
 }

@@ -152,4 +152,31 @@ describe('AudioAnalyzerView UI', () => {
 
     vi.unstubAllGlobals();
   });
+
+  it('keeps confidence details and recent analyses inside the analyzer details drawer', () => {
+    render(
+      <AudioAnalyzerView
+        recentAnalyses={[
+          {
+            id: 'loop-1',
+            fileName: 'loop.wav',
+            durationSeconds: 75,
+            bpm: 128,
+            confidence: 0.82,
+            confidenceLevel: 'high',
+            analyzedAt: Date.now(),
+          },
+        ]}
+        onRecordHistory={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('loop.wav')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /open analyzer details/i }));
+
+    expect(screen.getByRole('dialog', { name: /analyzer details/i })).toBeInTheDocument();
+    expect(screen.getByText('loop.wav')).toBeInTheDocument();
+    expect(screen.getByText(/recent analyses/i)).toBeInTheDocument();
+  });
 });

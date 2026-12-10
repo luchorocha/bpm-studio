@@ -11,13 +11,15 @@ interface CardProps {
 export function Card({ title, subtitle, headerAction, children, className = '' }: CardProps) {
   return (
     <section className={`studio-card ${className}`.trim()}>
-      {title || headerAction ? (
+      {title || subtitle || headerAction ? (
         <div className="studio-card-header">
-          <div>
-            {title ? <h2 className="studio-card-title">{title}</h2> : null}
-            {subtitle ? <p className="studio-card-subtitle">{subtitle}</p> : null}
-          </div>
-          {headerAction ? <div>{headerAction}</div> : null}
+          {title || subtitle ? (
+            <div>
+              {title ? <h2 className="studio-card-title">{title}</h2> : null}
+              {subtitle ? <p className="studio-card-subtitle">{subtitle}</p> : null}
+            </div>
+          ) : null}
+          {headerAction ? <div className="studio-card-action">{headerAction}</div> : null}
         </div>
       ) : null}
       {children}

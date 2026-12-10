@@ -17,7 +17,7 @@ export function BpmReadout({
     <div className="bpm-readout" aria-label={ariaLabel} aria-live="polite">
       <div className="bpm-readout-value">{value}</div>
       <div className="bpm-readout-unit">{unitLabel}</div>
-      {sublabel ? <div style={{ marginTop: 8 }}>{sublabel}</div> : null}
+      {sublabel ? <div className="bpm-readout-sublabel">{sublabel}</div> : null}
     </div>
   );
 }

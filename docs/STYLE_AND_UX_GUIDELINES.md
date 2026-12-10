@@ -8,8 +8,11 @@ This document defines the visual design system, mobile-first ergonomics, navigat
 
 1. **Mobile-First Thumb Ergonomics**: Primary musical controls (tap pads, play/stop toggles, tempo steppers, beat cells) must be reachable and comfortably sized for touch use without pinching, zooming, or accidental double-taps.
 2. **Eye-to-Finger Proximity**: When a user performs rhythmic input (such as Tap Tempo), the primary readout (BPM) and the interactive tap surface must occupy the same focal area rather than sitting at opposite ends of the screen.
-3. **Offline-Complete Independence**: Zero external CSS frameworks and zero external font CDNs. All styling relies on modular CSS and custom properties in [`src/styles/tokens.css`](../src/styles/tokens.css) and [`src/styles/global.css`](../src/styles/global.css) with system sans and monospace stacks.
-4. **High-Contrast Studio Legibility**: Dark mode is the default (`:root`) for low-light rehearsal/stage environments, paired with a high-contrast light theme (`[data-theme='light']`).
+3. **One Primary Action**: Each module screen centers on a single hero surface (BPM readout + primary control). Exactly one `.btn-primary` is visible per view; every other action is `.btn`, `.btn-sm`, `.segmented-btn`, or an `.icon-btn`.
+4. **Progressive Disclosure**: Secondary content (tempo bounds, meter/sound options, detection tuning, confidence breakdowns, history) lives behind the module's single gear button in the shared `SettingsDrawer`, never stacked on the main screen.
+5. **Quiet Metadata**: Live status uses muted text (`.metronome-meta`, `.live-meta`, `.analyzer-meta`) rather than pill badges. Reserve `.badge-*` for true state (locked, error, warning) and at most one supporting value per hero.
+6. **Offline-Complete Independence**: Zero external CSS frameworks and zero external font CDNs. All styling relies on modular CSS and custom properties in [`src/styles/tokens.css`](../src/styles/tokens.css) and [`src/styles/global.css`](../src/styles/global.css) with system sans and monospace stacks.
+7. **High-Contrast Studio Legibility**: Dark mode is the default (`:root`) for low-light rehearsal/stage environments, paired with a high-contrast light theme (`[data-theme='light']`).
 
 ---
 
@@ -53,6 +56,14 @@ The application shell ([`AppShell.tsx`](../src/app/layouts/AppShell.tsx)) uses a
   - Mobile padding: `14px calc(12px + var(--safe-area-right)) calc(var(--nav-mobile-height) + 18px + var(--safe-area-bottom)) calc(12px + var(--safe-area-left))` with `14px` gap.
   - Desktop (`>= 768px`) padding: `24px calc(28px + var(--safe-area-right)) calc(36px + var(--safe-area-bottom)) 28px`, centered up to `max-width: 1040px`.
   - Cards (`.studio-card`): `14px` padding on mobile, `18px` on desktop (`>= 768px`).
+- **Module Header**: A single `.module-header` line containing only the `.module-title` (`h2`). Do not re-add static module descriptions; navigation labels and the hero surface already orient the user.
+- **Sidebar Footer**: `.sidebar-meta` is one short line (`100% Local Processing`) with a status dot, not a paragraph block.
+
+### Settings Drawer Pattern
+Every module exposes exactly one gear trigger (shared `SettingsButton`, `.icon-btn`, 44×44) in its hero card's `headerAction` and hosts all secondary controls in the shared [`SettingsDrawer`](../src/shared/components/SettingsDrawer.tsx):
+- Mobile renders a bottom sheet; desktop (`>= 768px`) a right-side panel. Background uses `--overlay`, surfaces use `--bg-surface`.
+- Must be a `role="dialog"` with `aria-modal="true"`, an accessible title, focus moved into the panel on open, Tab/Shift+Tab wrapping, `Escape` and backdrop dismissal, body scroll lock, and focus restored to the trigger on close.
+- Group content with `SettingsSection` (uppercase muted heading + optional description). Reuse `.settings-stack`, `.settings-grid-2`, and `.settings-empty` instead of one-off layout styles.
 
 ---
 
@@ -67,6 +78,7 @@ Buttons must be comfortable to tap on mobile without wasting vertical screen spa
 | `.btn-sm` | `40px` | Secondary compact actions (`Play/Pause`, `Cancel`, analyzer `-1/+1 BPM`, `Half-time`, `Double-time`, `Update now`, `Dismiss`) |
 | `.segmented-btn` | `42px` | Mutual-exclusion option groups (`/2 Half`, `×1 Normal`, `×2 Double`, time signatures, subdivisions, tempo candidates) |
 | `.btn`, `.input-control`, `.select-control` | `44px` | Standard actions (`Reset`, `Choose Audio File`, `Open in Metronome`), inputs, selects, and header menu controls (`.header-menu-btn`, `.header-menu-item`) |
+| `.icon-btn` | `44×44px` | Icon-only controls such as each module's settings gear (`SettingsButton`) |
 | `.metronome-bpm-controls .btn-sm` | `44px` (`min-width: 44px`) | Tempo stepper buttons (`-5`, `-1`, `+1`, `+5`) flanking the `44px` `.metronome-bpm-input` |
 | `.metronome-play-btn`, `.live-toggle-btn` | `48px` | Primary full-width start/stop transport CTAs |
 | `.beat-cell` | `54px` mobile / `60px` desktop | Interactive beat-accent grid cells in Metronome |
@@ -86,9 +98,9 @@ Buttons must be comfortable to tap on mobile without wasting vertical screen spa
 
 ## 5. CSS Architecture & Shared Primitives
 
-- **Shared primitives**: Reuse [`Card`](../src/shared/components/Card.tsx), [`BpmReadout`](../src/shared/components/BpmReadout.tsx), [`StatusBanner`](../src/shared/components/StatusBanner.tsx), and [`Icons`](../src/shared/components/Icons.tsx) instead of creating duplicate card/banner/readout markup.
+- **Shared primitives**: Reuse [`Card`](../src/shared/components/Card.tsx), [`BpmReadout`](../src/shared/components/BpmReadout.tsx), [`StatusBanner`](../src/shared/components/StatusBanner.tsx), [`SettingsDrawer`](../src/shared/components/SettingsDrawer.tsx) (including `SettingsButton` and `SettingsSection`), and [`Icons`](../src/shared/components/Icons.tsx) instead of creating duplicate card/banner/readout/drawer markup.
 - **Colocated module CSS**: Module-specific layout rules belong in `<ModuleName>View.css` next to `<ModuleName>View.tsx` (e.g., `TapTempoView.css`, `MetronomeView.css`, `LiveDetectorView.css`, `AudioAnalyzerView.css`).
-- **Avoid inline sizing styles**: Use named CSS classes in module stylesheets rather than inline `style={{ minHeight: ... }}` for button sizing or layout rules.
+- **Avoid inline layout styles**: Use named CSS classes in shared or module stylesheets rather than inline `style={{ ... }}` for spacing, sizing, and layout. Inline styles are acceptable only for genuinely dynamic values such as progress-bar widths and level-meter fills.
 
 ---
 
@@ -111,3 +123,4 @@ Before finishing any UI or styling change:
 1. Run `npm run typecheck`, `npm test`, and `npm run build`.
 2. Update or add unit/integration tests (`src/test/`) asserting accessible roles, labels, keyboard interactions, and state updates.
 3. Inspect both mobile (`~390×844`) and desktop (`>= 768px`) viewports in both `dark` and `light` themes.
+4. Confirm the module gear opens the settings drawer, that focus enters the dialog and returns to the gear on close, and that `Escape` and backdrop taps dismiss it.

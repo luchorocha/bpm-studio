@@ -7,6 +7,11 @@ import {
   ResetIcon,
   UploadIcon,
 } from '../../../shared/components/Icons';
+import {
+  SettingsButton,
+  SettingsDrawer,
+  SettingsSection,
+} from '../../../shared/components/SettingsDrawer';
 import { StatusBanner } from '../../../shared/components/StatusBanner';
 import type { AnalyzerHistoryEntry } from '../../../shared/types/app';
 import { AudioAnalyzerController } from '../services/analyzerController';
@@ -44,6 +49,7 @@ export function AudioAnalyzerView({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [status, setStatus] = useState<'idle' | 'analyzing' | 'ready' | 'error'>('idle');
   const [progress, setProgress] = useState<AnalyzerProgressEvent | null>(null);
@@ -174,25 +180,17 @@ export function AudioAnalyzerView({
     }
   };
 
-  const confidenceBadge = result ? (
-    <span
-      className={`badge ${
-        result.confidenceLevel === 'high'
-          ? 'badge-success'
-          : result.confidenceLevel === 'medium'
-            ? 'badge-warning'
-            : 'badge-danger'
-      }`}
-    >
-      Confidence: {result.confidenceLevel.toUpperCase()} ({Math.round(result.confidence * 100)}%)
-    </span>
-  ) : null;
-
   return (
     <div className="analyzer-layout">
       <Card
-        title="Local Audio File"
-        subtitle="MP3, WAV, OGG, and browser-supported M4A/AAC. Files stay 100% on your device."
+        title="Audio File"
+        subtitle="MP3, WAV, OGG, M4A — analyzed on your device."
+        headerAction={
+          <SettingsButton
+            label="Open analyzer details"
+            onClick={() => setSettingsOpen(true)}
+          />
+        }
       >
         <div
           className="dropzone"
@@ -216,9 +214,9 @@ export function AudioAnalyzerView({
           <p className="dropzone-hint">
             {summary
               ? `${formatDuration(summary.durationSeconds)} · ${summary.channels}ch · ${Math.round(summary.originalSampleRate / 1000)} kHz`
-              : 'No file is ever uploaded or sent over the network.'}
+              : 'Choose a file or drag it in.'}
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+          <div className="dropzone-actions">
             <button
               type="button"
               className="btn btn-primary"
@@ -254,7 +252,7 @@ export function AudioAnalyzerView({
         </div>
 
         {objectUrl ? (
-          <div style={{ marginTop: 14 }}>
+          <div className="analyzer-player">
             <audio
               ref={audioRef}
               src={objectUrl}
@@ -309,7 +307,7 @@ export function AudioAnalyzerView({
 
       {status === 'analyzing' && progress ? (
         <Card title="Analyzing Tempo" subtitle={progress.message}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="analyzer-progress-body">
             <div
               className="progress-track"
               role="progressbar"
@@ -322,7 +320,7 @@ export function AudioAnalyzerView({
                 style={{ width: `${Math.round(progress.progress * 100)}%` }}
               />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="analyzer-progress-status">
               <span className="badge tabular-nums">
                 {Math.round(progress.progress * 100)}% · {progress.stage}
               </span>
@@ -358,24 +356,30 @@ export function AudioAnalyzerView({
               }
               ariaLabel={`Analyzed tempo: ${adjustedBpm} BPM`}
               sublabel={
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-                  {confidenceBadge}
-                  <span className="badge tabular-nums">
-                    Rounded: {adjustedBpm > 0 ? Math.round(adjustedBpm) : '--'} BPM
+                <div className="analyzer-result-meta">
+                  <span className="analyzer-meta tabular-nums">
+                    Confidence {result.confidenceLevel.toUpperCase()} (
+                    {Math.round(result.confidence * 100)}%)
+                  </span>
+                  <span className="analyzer-meta tabular-nums">
+                    Rounded {adjustedBpm > 0 ? Math.round(adjustedBpm) : '--'} BPM
                   </span>
                 </div>
               }
             />
 
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 8,
-                justifyContent: 'center',
-                marginTop: 14,
-              }}
-            >
+            <div className="analyzer-actions">
+              {onSendToMetronome && adjustedBpm > 0 ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() =>
+                    onSendToMetronome(Math.min(300, Math.max(30, Math.round(adjustedBpm))))
+                  }
+                >
+                  Open in Metronome
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="btn btn-sm"
@@ -417,87 +421,89 @@ export function AudioAnalyzerView({
                   Restore ({result.primaryBpm})
                 </button>
               ) : null}
-              {onSendToMetronome && adjustedBpm > 0 ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() =>
-                    onSendToMetronome(Math.min(300, Math.max(30, Math.round(adjustedBpm))))
-                  }
-                >
-                  Open in Metronome
-                </button>
-              ) : null}
             </div>
           </Card>
 
-          <div className="grid-2">
-            <Card title="Alternative Tempo Candidates" subtitle="Click a candidate to apply it">
-              {result.candidates.length === 0 ? (
-                <p style={{ margin: 0, color: 'var(--text-muted)' }}>No clear alternatives found.</p>
-              ) : (
-                <div className="candidates-grid">
-                  {result.candidates.map((cand) => (
-                    <button
-                      key={cand.bpm}
-                      type="button"
-                      className="segmented-btn tabular-nums"
-                      aria-pressed={Math.abs(adjustedBpm - cand.bpm) < 0.2}
-                      onClick={() => setAdjustedBpm(cand.bpm)}
-                    >
-                      {cand.bpm} BPM ({cand.relativeStrength}%)
-                    </button>
-                  ))}
-                </div>
-              )}
-            </Card>
-
-            <Card title="Confidence Breakdown" subtitle="Derived from periodicity, separation, and section stability">
-              <div className="confidence-metrics">
-                <div className="metric-tile">
-                  <div className="metric-tile-label">Periodicity</div>
-                  <div className="metric-tile-value tabular-nums">
-                    {result.confidenceBreakdown.periodicityStrength}%
-                  </div>
-                </div>
-                <div className="metric-tile">
-                  <div className="metric-tile-label">Separation</div>
-                  <div className="metric-tile-value tabular-nums">
-                    {result.confidenceBreakdown.candidateSeparation}%
-                  </div>
-                </div>
-                <div className="metric-tile">
-                  <div className="metric-tile-label">Section Stability</div>
-                  <div className="metric-tile-value tabular-nums">
-                    {result.confidenceBreakdown.sectionStability}%
-                  </div>
-                </div>
+          <Card title="Alternatives" subtitle="Tap a value to apply it.">
+            {result.candidates.length === 0 ? (
+              <p className="analyzer-empty">No clear alternatives found.</p>
+            ) : (
+              <div className="candidates-grid">
+                {result.candidates.map((cand) => (
+                  <button
+                    key={cand.bpm}
+                    type="button"
+                    className="segmented-btn tabular-nums"
+                    aria-pressed={Math.abs(adjustedBpm - cand.bpm) < 0.2}
+                    onClick={() => setAdjustedBpm(cand.bpm)}
+                  >
+                    {cand.bpm} BPM ({cand.relativeStrength}%)
+                  </button>
+                ))}
               </div>
-            </Card>
-          </div>
+            )}
+          </Card>
         </>
       ) : null}
 
-      {recentAnalyses.length > 0 ? (
-        <Card
-          title="Recent Local Analyses"
-          subtitle="Only tempo metadata is stored locally; original audio files are never saved"
-        >
-          <div className="history-list">
-            {recentAnalyses.map((entry) => (
-              <div key={entry.id} className="history-item">
-                <div>
-                  <strong>{entry.fileName}</strong>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    {formatDuration(entry.durationSeconds)} · {entry.confidenceLevel.toUpperCase()} ({Math.round(entry.confidence * 100)}%)
-                  </div>
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title="Analyzer Details"
+      >
+        {status === 'ready' && result ? (
+          <SettingsSection
+            title="Confidence Breakdown"
+            description="Derived from periodicity, separation, and section stability."
+          >
+            <div className="confidence-metrics">
+              <div className="metric-tile">
+                <div className="metric-tile-label">Periodicity</div>
+                <div className="metric-tile-value tabular-nums">
+                  {result.confidenceBreakdown.periodicityStrength}%
                 </div>
-                <span className="badge badge-accent tabular-nums">{entry.bpm} BPM</span>
               </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
+              <div className="metric-tile">
+                <div className="metric-tile-label">Separation</div>
+                <div className="metric-tile-value tabular-nums">
+                  {result.confidenceBreakdown.candidateSeparation}%
+                </div>
+              </div>
+              <div className="metric-tile">
+                <div className="metric-tile-label">Section Stability</div>
+                <div className="metric-tile-value tabular-nums">
+                  {result.confidenceBreakdown.sectionStability}%
+                </div>
+              </div>
+            </div>
+          </SettingsSection>
+        ) : null}
+
+        <SettingsSection
+          title="Recent Analyses"
+          description="Only tempo metadata is stored locally; audio files are never saved."
+        >
+          {recentAnalyses.length === 0 ? (
+            <p className="settings-empty">No analyses yet.</p>
+          ) : (
+            <div className="history-list">
+              {recentAnalyses.map((entry) => (
+                <div key={entry.id} className="history-item">
+                  <div>
+                    <strong>{entry.fileName}</strong>
+                    <div className="history-meta">
+                      {formatDuration(entry.durationSeconds)} ·{' '}
+                      {entry.confidenceLevel.toUpperCase()} (
+                      {Math.round(entry.confidence * 100)}%)
+                    </div>
+                  </div>
+                  <span className="badge badge-accent tabular-nums">{entry.bpm} BPM</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </SettingsSection>
+      </SettingsDrawer>
     </div>
   );
 }

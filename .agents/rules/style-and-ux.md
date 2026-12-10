@@ -17,3 +17,4 @@ When creating or modifying components, views, or stylesheets in `src/`, follow [
    - Place `role="status"` / `aria-live="polite"` announcements outside `<button>` elements.
    - Guard global keyboard shortcuts (`Spacebar`) with `isEditableElement(event.target)` and preserve `@media (prefers-reduced-motion: reduce)`.
 6. **Audio UX & Verification**: Preserve local-processing privacy banners and active-audio protection (`isAudioActive` in `PwaUpdateBanner`). Verify UI changes with `npm run typecheck`, `npm test`, and `npm run build`.
+7. **Minimal Screens & Settings Drawer**: Keep one primary action per module (one `.btn-primary`). Place secondary controls, diagnostics, and history behind the single gear `SettingsButton` in the shared `SettingsDrawer` (`role="dialog"`, focus trap, `Escape`/backdrop close, focus restore). Do not stack settings cards on the main screen or re-add a module description line.

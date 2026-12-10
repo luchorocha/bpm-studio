@@ -43,6 +43,8 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
 
+  --overlay: rgba(4, 7, 12, 0.62);
+
   --nav-mobile-height: 68px;
   --sidebar-width: 228px;
   --header-height: 58px;
@@ -88,4 +90,6 @@
 
   --shadow-sm: 0 1px 4px rgba(16, 23, 36, 0.08);
   --shadow-md: 0 6px 20px rgba(16, 23, 36, 0.1);
+
+  --overlay: rgba(16, 23, 36, 0.42);
 }

@@ -156,10 +156,7 @@ export function App() {
       banner={<PwaUpdateBanner isAudioActive={isAudioActive} />}
     >
       <div className="module-header">
-        <div>
-          <h2 className="module-title">{currentModule.label}</h2>
-          <p className="module-description">{currentModule.description}</p>
-        </div>
+        <h2 className="module-title">{currentModule.label}</h2>
       </div>
 
       {activeModule === 'analyzer' ? (

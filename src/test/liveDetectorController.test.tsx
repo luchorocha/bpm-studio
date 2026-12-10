@@ -132,4 +132,23 @@ describe('LiveDetectorController & LiveDetectorView', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/no microphone was found/i);
     });
   });
+
+  it('moves detection settings into the gear dialog', () => {
+    render(
+      <LiveDetectorView
+        settings={DEFAULT_PREFERENCES.liveDetector}
+        onUpdateSettings={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByLabelText(/min bpm/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /open live detector settings/i }));
+
+    expect(
+      screen.getByRole('dialog', { name: /live detector settings/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/min bpm/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/max bpm/i)).toBeInTheDocument();
+  });
 });

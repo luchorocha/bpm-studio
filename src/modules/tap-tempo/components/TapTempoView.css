@@ -87,11 +87,19 @@
   min-height: 42px;
 }
 
-.tap-stats-row {
+.tap-pad-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px 14px;
+}
+
+.tap-pad-stat {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
 }
 
 .tap-intervals-list {

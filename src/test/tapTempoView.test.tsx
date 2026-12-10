@@ -61,6 +61,7 @@ describe('TapTempoView interactions', () => {
       />,
     );
 
+    await user.click(screen.getByRole('button', { name: /open tap tempo settings/i }));
     const minInput = screen.getByLabelText(/min bpm/i);
     await user.click(minInput);
     fireEvent.keyDown(minInput, { code: 'Space', key: ' ' });
@@ -73,6 +74,24 @@ describe('TapTempoView interactions', () => {
     fireEvent.keyDown(document.body, { code: 'Space', key: ' ' });
 
     expect(screen.getByLabelText(/estimated tempo: 150 bpm/i)).toBeInTheDocument();
+  });
+
+  it('opens tempo bounds and interval history in a settings dialog', () => {
+    render(
+      <TapTempoView
+        settings={DEFAULT_PREFERENCES.tapTempo}
+        onUpdateSettings={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/min bpm/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /open tap tempo settings/i }));
+
+    expect(screen.getByRole('dialog', { name: /tap tempo settings/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/min bpm/i)).toBeInTheDocument();
+    expect(screen.getByText(/interval history/i)).toBeInTheDocument();
   });
 
   it('resets automatically after inactivity timeout', () => {
