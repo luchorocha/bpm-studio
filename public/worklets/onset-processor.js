@@ -5,10 +5,13 @@ class OnsetDetectorProcessor extends AudioWorkletProcessor {
     this.sampleCount = 0;
     this.energyAcc = 0;
     this.lowEnergyAcc = 0;
-    this.prevRms = 0;
-    this.prevLowRms = 0;
-    this.lpState = 0;
-    this.lpAlpha = Math.min(0.95, (2 * Math.PI * 220) / (sampleRate + 2 * Math.PI * 220));
+    this.midEnergyAcc = 0;
+    this.highEnergyAcc = 0;
+    this.prevBandLevels = [0, 0, 0];
+    this.lowState = 0;
+    this.midState = 0;
+    this.lowAlpha = Math.min(0.95, (2 * Math.PI * 180) / (sampleRate + 2 * Math.PI * 180));
+    this.midAlpha = Math.min(0.95, (2 * Math.PI * 1050) / (sampleRate + 2 * Math.PI * 1050));
   }
 
   process(inputs) {
@@ -32,22 +35,32 @@ class OnsetDetectorProcessor extends AudioWorkletProcessor {
       }
 
       this.energyAcc += mono * mono;
-      // 1-pole low-pass (~220 Hz) isolates kick/bass pulse energy against vocal/room chatter
-      this.lpState += this.lpAlpha * (mono - this.lpState);
-      this.lowEnergyAcc += this.lpState * this.lpState;
+      // Three broad bands retain kick, body, and attack transients without an FFT.
+      this.lowState += this.lowAlpha * (mono - this.lowState);
+      this.midState += this.midAlpha * (mono - this.midState);
+      const low = this.lowState;
+      const mid = this.midState - low;
+      const high = mono - this.midState;
+      this.lowEnergyAcc += low * low;
+      this.midEnergyAcc += mid * mid;
+      this.highEnergyAcc += high * high;
       this.sampleCount += 1;
 
       if (this.sampleCount >= this.hopSamples) {
         const rms = Math.sqrt(this.energyAcc / this.sampleCount);
-        const lowRms = Math.sqrt(this.lowEnergyAcc / this.sampleCount);
-
-        const fullFlux = Math.max(0, rms - this.prevRms);
-        const lowFlux = Math.max(0, lowRms - this.prevLowRms);
-        // Weight low-end rhythmic transients strongly while retaining full-band attacks
-        const flux = 0.65 * lowFlux + 0.35 * fullFlux;
-
-        this.prevRms = rms;
-        this.prevLowRms = lowRms;
+        const bandRms = [
+          Math.sqrt(this.lowEnergyAcc / this.sampleCount),
+          Math.sqrt(this.midEnergyAcc / this.sampleCount),
+          Math.sqrt(this.highEnergyAcc / this.sampleCount),
+        ];
+        const weights = [0.46, 0.34, 0.2];
+        let flux = 0;
+        for (let band = 0; band < bandRms.length; band++) {
+          // Log compression keeps loud music from masking softer, regular attacks.
+          const level = Math.log1p(bandRms[band] * 32);
+          flux += weights[band] * Math.max(0, level - this.prevBandLevels[band]);
+          this.prevBandLevels[band] = level;
+        }
 
         this.port.postMessage({
           type: 'frame',
@@ -59,6 +72,8 @@ class OnsetDetectorProcessor extends AudioWorkletProcessor {
         this.sampleCount = 0;
         this.energyAcc = 0;
         this.lowEnergyAcc = 0;
+        this.midEnergyAcc = 0;
+        this.highEnergyAcc = 0;
       }
     }
 

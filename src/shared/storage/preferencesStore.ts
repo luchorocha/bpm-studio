@@ -23,7 +23,7 @@ export const DEFAULT_PREFERENCES: AppPreferences = {
   },
   liveDetector: {
     minBpm: 50,
-    maxBpm: 200,
+    maxBpm: 260,
     sensitivity: 0.55,
   },
   metronome: {

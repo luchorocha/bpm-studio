@@ -255,18 +255,49 @@ export class LiveDetectorController {
 
   private startAnalyserFallback(ctx: AudioContext, analyser: AnalyserNode): void {
     const buf = new Float32Array(analyser.fftSize);
-    let prevRms = 0;
+    const previousBands = [0, 0, 0];
+    const bandState = { low: 0, mid: 0 };
+
+    const deriveMultiBandFlux = (): { rms: number; flux: number } => {
+      let sq = 0;
+      let lowSq = 0;
+      let midSq = 0;
+      let highSq = 0;
+      const lowAlpha = Math.min(0.95, (2 * Math.PI * 180) / (ctx.sampleRate + 2 * Math.PI * 180));
+      const midAlpha = Math.min(0.95, (2 * Math.PI * 1050) / (ctx.sampleRate + 2 * Math.PI * 1050));
+
+      for (let i = 0; i < buf.length; i++) {
+        const sample = buf[i]!;
+        bandState.low += lowAlpha * (sample - bandState.low);
+        bandState.mid += midAlpha * (sample - bandState.mid);
+        const low = bandState.low;
+        const mid = bandState.mid - low;
+        const high = sample - bandState.mid;
+        sq += sample * sample;
+        lowSq += low * low;
+        midSq += mid * mid;
+        highSq += high * high;
+      }
+
+      const levels = [
+        Math.log1p(Math.sqrt(lowSq / buf.length) * 32),
+        Math.log1p(Math.sqrt(midSq / buf.length) * 32),
+        Math.log1p(Math.sqrt(highSq / buf.length) * 32),
+      ];
+      const weights = [0.46, 0.34, 0.2];
+      let flux = 0;
+      for (let band = 0; band < levels.length; band++) {
+        flux += weights[band]! * Math.max(0, levels[band]! - previousBands[band]!);
+        previousBands[band] = levels[band]!;
+      }
+
+      return { rms: Math.sqrt(sq / buf.length), flux };
+    };
 
     const tick = () => {
       if (!this.isRunning || !this.fallbackAnalyser) return;
       analyser.getFloatTimeDomainData(buf);
-      let sq = 0;
-      for (let i = 0; i < buf.length; i++) {
-        sq += buf[i]! * buf[i]!;
-      }
-      const rms = Math.sqrt(sq / buf.length);
-      const flux = Math.max(0, rms - prevRms);
-      prevRms = rms;
+      const { rms, flux } = deriveMultiBandFlux();
 
       const snap = this.tracker.pushFrame({
         rms,
