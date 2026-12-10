@@ -33,9 +33,12 @@ describe('TapTempoView interactions', () => {
     }
 
     expect(screen.getByLabelText(/estimated tempo: 120 bpm/i)).toBeInTheDocument();
+    expect(tapPad).toHaveTextContent('120');
+    expect(tapPad).toHaveTextContent(/taps: 4/i);
 
     fireEvent.click(screen.getByRole('button', { name: /double tempo/i }));
     expect(screen.getByLabelText(/estimated tempo: 240 bpm/i)).toBeInTheDocument();
+    expect(tapPad).toHaveTextContent('240');
 
     fireEvent.click(screen.getByRole('button', { name: /half tempo/i }));
     expect(screen.getByLabelText(/estimated tempo: 60 bpm/i)).toBeInTheDocument();

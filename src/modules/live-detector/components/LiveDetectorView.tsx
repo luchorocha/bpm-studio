@@ -238,8 +238,7 @@ export function LiveDetectorView({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 16 }}>
           <button
             type="button"
-            className={`btn ${isRunning ? 'btn-danger' : 'btn-primary'}`}
-            style={{ flex: 1, minHeight: 50 }}
+            className={`btn live-toggle-btn ${isRunning ? 'btn-danger' : 'btn-primary'}`}
             disabled={Boolean(unsupportedReason)}
             onClick={() => {
               void handleToggle();

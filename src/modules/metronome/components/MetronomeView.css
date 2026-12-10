@@ -18,6 +18,12 @@
   gap: 8px;
 }
 
+.metronome-bpm-controls .btn-sm {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+}
+
 .metronome-bpm-input {
   width: 96px;
   text-align: center;
@@ -28,8 +34,8 @@
 
 .metronome-play-btn {
   width: 100%;
-  min-height: 54px;
-  font-size: 1.05rem;
+  min-height: 48px;
+  font-size: 0.98rem;
 }
 
 .beat-strip {
@@ -39,7 +45,7 @@
 }
 
 .beat-cell {
-  min-height: 68px;
+  min-height: 54px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-elevated);
@@ -51,6 +57,12 @@
   padding: 6px 4px;
   color: var(--text-secondary);
   transition: transform 70ms ease, background-color 70ms ease, border-color 70ms ease;
+}
+
+@media (min-width: 768px) {
+  .beat-cell {
+    min-height: 60px;
+  }
 }
 
 .beat-cell[data-accent='true'] {

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { DownloadIcon, MoonIcon, SunIcon } from '../../shared/components/Icons';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CloseIcon, DownloadIcon, MenuIcon, MoonIcon, SunIcon } from '../../shared/components/Icons';
 import type { ModuleId, ThemeMode } from '../../shared/types/app';
 import { MODULES } from '../navigation/modules';
 
@@ -26,6 +26,32 @@ export function AppShell({
   banner,
   children,
 }: AppShellProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -42,37 +68,69 @@ export function AppShell({
           </div>
         </div>
 
-        <div className="app-header-actions">
-          <span
-            className={`badge ${isOnline ? 'badge-success' : 'badge-warning'}`}
-            aria-label={isOnline ? 'Network status: Online' : 'Network status: Offline mode active'}
-          >
-            <span aria-hidden="true">{isOnline ? '●' : '◐'}</span>
-            <span>{isOnline ? 'Online' : 'Offline'}</span>
-          </span>
-
-          {canInstall ? (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={onInstall}
-              aria-label="Install BPM Studio app"
-            >
-              <DownloadIcon />
-              <span>Install</span>
-            </button>
-          ) : null}
-
+        <div className="header-menu-wrapper" ref={menuRef}>
           <button
             type="button"
-            className="btn btn-sm"
-            onClick={onToggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            className="btn btn-ghost header-menu-btn"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="header-menu-popover"
+            aria-haspopup="menu"
+            onClick={() => setMenuOpen((prev) => !prev)}
           >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
+            {canInstall ? <span className="header-menu-dot" aria-hidden="true" /> : null}
           </button>
+
+          {menuOpen ? (
+            <div
+              id="header-menu-popover"
+              className="header-menu-popover"
+              role="menu"
+              aria-label="App options"
+            >
+              <div className="header-menu-status">
+                <span className="header-menu-status-label">Connection</span>
+                <span
+                  className={`badge ${isOnline ? 'badge-success' : 'badge-warning'}`}
+                  aria-label={isOnline ? 'Network status: Online' : 'Network status: Offline mode active'}
+                >
+                  <span aria-hidden="true">{isOnline ? '●' : '◐'}</span>
+                  <span>{isOnline ? 'Online' : 'Offline'}</span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="header-menu-item"
+                onClick={() => {
+                  onToggleTheme();
+                  setMenuOpen(false);
+                }}
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              >
+                {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+                <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+              </button>
+
+              {canInstall ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="header-menu-item header-menu-item-accent"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onInstall();
+                  }}
+                  aria-label="Install BPM Studio app"
+                >
+                  <DownloadIcon />
+                  <span>Install app</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </header>
 

@@ -56,3 +56,8 @@
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
 }
+
+.live-toggle-btn {
+  flex: 1;
+  min-height: 48px;
+}

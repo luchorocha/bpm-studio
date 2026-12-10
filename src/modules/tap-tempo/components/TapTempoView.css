@@ -4,34 +4,22 @@
   gap: 14px;
 }
 
-.tap-hero-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-
-@media (min-width: 768px) {
-  .tap-hero-grid {
-    grid-template-columns: 1.15fr 1fr;
-    align-items: stretch;
-  }
-}
-
 .tap-pad-btn {
   width: 100%;
-  min-height: 220px;
+  min-height: clamp(210px, 34dvh, 280px);
   border-radius: var(--radius-xl);
   border: 2px solid var(--accent-primary);
-  background: radial-gradient(circle at 50% 35%, var(--accent-primary-soft), var(--bg-elevated) 75%);
+  background: radial-gradient(circle at 50% 42%, var(--accent-primary-soft), var(--bg-elevated) 78%);
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 24px 16px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 14px;
   touch-action: manipulation;
   user-select: none;
+  -webkit-user-select: none;
   box-shadow: var(--shadow-md);
   transition: transform 80ms ease, border-color 120ms ease, background 120ms ease;
 }
@@ -43,33 +31,67 @@
 .tap-pad-btn[data-active='true'] {
   transform: scale(0.985);
   border-color: var(--accent-amber);
-  background: radial-gradient(circle at 50% 40%, var(--accent-amber-soft), var(--bg-elevated) 80%);
+  background: radial-gradient(circle at 50% 42%, var(--accent-amber-soft), var(--bg-elevated) 80%);
 }
 
-.tap-pad-label {
-  font-size: clamp(1.75rem, 6vw, 2.5rem);
+.tap-pad-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.tap-pad-bpm {
+  font-family: var(--font-mono);
+  font-size: clamp(3.75rem, 16vw, 6rem);
   font-weight: 800;
-  letter-spacing: 0.08em;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+}
+
+.tap-pad-unit {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .tap-pad-hint {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
 .tap-controls-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
   justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tap-actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tap-action-btn {
+  min-height: 42px;
 }
 
 .tap-stats-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
+  gap: 6px;
 }
 
 .tap-intervals-list {

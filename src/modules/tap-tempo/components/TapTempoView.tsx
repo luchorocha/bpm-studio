@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BpmReadout } from '../../../shared/components/BpmReadout';
 import { Card } from '../../../shared/components/Card';
 import { ResetIcon } from '../../../shared/components/Icons';
 import { StatusBanner } from '../../../shared/components/StatusBanner';
@@ -140,39 +139,67 @@ export function TapTempoView({
     onUpdateSettings(next);
   };
 
+  const unitLabel =
+    tapState.multiplier === 1
+      ? 'BPM'
+      : tapState.multiplier === 2
+        ? 'BPM (×2 Double)'
+        : 'BPM (/2 Half)';
+
   return (
     <div className="tap-layout">
-      <div className="tap-hero-grid">
-        <Card>
-          <BpmReadout
-            value={displayedRounded}
-            unitLabel={
-              tapState.multiplier === 1
-                ? 'BPM'
-                : tapState.multiplier === 2
-                  ? 'BPM (×2 Double)'
-                  : 'BPM (/2 Half)'
-            }
-            ariaLabel={`Estimated tempo: ${displayedRounded} BPM`}
-            sublabel={
-              <div className="tap-stats-row">
-                {stabilityBadge}
-                <span className="badge tabular-nums">Taps: {tapState.tapCount}</span>
-                {tapState.displayedBpm !== null ? (
-                  <span className="badge tabular-nums">
-                    Exact: {tapState.displayedBpm.toFixed(1)}
-                  </span>
-                ) : null}
-                {tapState.multiplier !== 1 && tapState.measuredBpm !== null ? (
-                  <span className="badge tabular-nums">
-                    Raw: {tapState.measuredBpm.toFixed(1)}
-                  </span>
-                ) : null}
-              </div>
-            }
-          />
+      <Card>
+        <div
+          className="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-label={`Estimated tempo: ${displayedRounded} BPM`}
+        >
+          {displayedRounded === '--' ? 'Tempo reset' : `${displayedRounded} BPM`}
+        </div>
 
-          <div className="tap-controls-row" style={{ marginTop: 14 }}>
+        <button
+          type="button"
+          className="tap-pad-btn"
+          data-tap-pad="true"
+          data-active={flashActive ? 'true' : 'false'}
+          aria-label="Tap tempo pad. Tap repeatedly, click, or press Spacebar."
+          onPointerDown={(e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            triggerTap();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.repeat) {
+              e.preventDefault();
+              triggerTap();
+            }
+          }}
+        >
+          <div className="tap-stats-row">
+            {stabilityBadge}
+            <span className="badge tabular-nums">Taps: {tapState.tapCount}</span>
+            {tapState.displayedBpm !== null ? (
+              <span className="badge tabular-nums">
+                Exact: {tapState.displayedBpm.toFixed(1)}
+              </span>
+            ) : null}
+            {tapState.multiplier !== 1 && tapState.measuredBpm !== null ? (
+              <span className="badge tabular-nums">
+                Raw: {tapState.measuredBpm.toFixed(1)}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="tap-pad-readout">
+            <div className="tap-pad-bpm tabular-nums">{displayedRounded}</div>
+            <div className="tap-pad-unit">{unitLabel}</div>
+          </div>
+
+          <span className="tap-pad-hint">Tap anywhere in box • Spacebar</span>
+        </button>
+
+        <div className="tap-controls-row">
+          <div className="segmented-group" role="group" aria-label="Tempo multiplier">
             <button
               type="button"
               className="segmented-btn"
@@ -200,9 +227,12 @@ export function TapTempoView({
             >
               ×2 Double
             </button>
+          </div>
+
+          <div className="tap-actions-group">
             <button
               type="button"
-              className="btn"
+              className="btn tap-action-btn"
               onClick={handleReset}
               aria-label="Reset tap tempo"
             >
@@ -212,7 +242,7 @@ export function TapTempoView({
             {onSendToMetronome && tapState.displayedBpm !== null ? (
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary tap-action-btn"
                 onClick={() =>
                   onSendToMetronome(
                     Math.min(300, Math.max(30, Math.round(tapState.displayedBpm!))),
@@ -223,29 +253,8 @@ export function TapTempoView({
               </button>
             ) : null}
           </div>
-        </Card>
-
-        <button
-          type="button"
-          className="tap-pad-btn"
-          data-tap-pad="true"
-          data-active={flashActive ? 'true' : 'false'}
-          aria-label="Tap tempo pad. Tap repeatedly, click, or press Spacebar."
-          onPointerDown={(e) => {
-            if (e.button !== 0 && e.pointerType === 'mouse') return;
-            triggerTap();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.repeat) {
-              e.preventDefault();
-              triggerTap();
-            }
-          }}
-        >
-          <span className="tap-pad-label">TAP</span>
-          <span className="tap-pad-hint">Touch, click, or press Spacebar</span>
-        </button>
-      </div>
+        </div>
+      </Card>
 
       {tapState.lastIgnoredReason ? (
         <StatusBanner variant="warning" role="status">
