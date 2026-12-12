@@ -42,6 +42,16 @@ function mapMediaErrorMessage(err: unknown): string {
   return 'Unable to access microphone for live BPM detection.';
 }
 
+function mapAnalysisStartupErrorMessage(err: unknown): string {
+  if (err instanceof DOMException) {
+    return `The live analysis engine could not start (${err.name}): ${err.message}`;
+  }
+  if (err instanceof Error) {
+    return `The live analysis engine could not start: ${err.message}`;
+  }
+  return 'The live analysis engine could not start.';
+}
+
 export class LiveDetectorController {
   private tracker: LiveTempoTracker;
   private callbacks: LiveDetectorCallbacks;
@@ -164,32 +174,42 @@ export class LiveDetectorController {
       hp.connect(lp);
 
       if (caps.audioWorkletSupported) {
-        await audioContextManager.registerWorkletModule(ctx, WORKLET_PATH);
-        if (!this.isRunning) {
-          this.cleanupNodesAndStream();
-          return;
+        try {
+          await audioContextManager.registerWorkletModule(ctx, WORKLET_PATH);
+          if (!this.isRunning) {
+            this.cleanupNodesAndStream();
+            return;
+          }
+          const worklet = new AudioWorkletNode(ctx, WORKLET_NAME, {
+            numberOfInputs: 1,
+            numberOfOutputs: 1,
+            channelCount: 1,
+          });
+          worklet.port.onmessage = (event: MessageEvent<{ type: string; rms: number; flux: number; timeSec: number }>) => {
+            if (!this.isRunning || event.data?.type !== 'frame') return;
+            const snap = this.tracker.pushFrame(event.data);
+            this.emit(snap);
+          };
+          this.workletNode = worklet;
+          lp.connect(worklet);
+          worklet.connect(silentGain);
+        } catch (workletError) {
+          this.teardownWorkletNode();
+          if (!this.isRunning) {
+            this.cleanupNodesAndStream();
+            return;
+          }
+          // The Worklet is an optimization. Keep listening through the
+          // AnalyserNode instead of reporting a misleading microphone failure.
+          console.warn(
+            'AudioWorklet unavailable; falling back to AnalyserNode.',
+            workletError,
+          );
+          this.startAnalyserEngine(ctx, lp, silentGain);
         }
-        const worklet = new AudioWorkletNode(ctx, WORKLET_NAME, {
-          numberOfInputs: 1,
-          numberOfOutputs: 1,
-          channelCount: 1,
-        });
-        worklet.port.onmessage = (event: MessageEvent<{ type: string; rms: number; flux: number; timeSec: number }>) => {
-          if (!this.isRunning || event.data?.type !== 'frame') return;
-          const snap = this.tracker.pushFrame(event.data);
-          this.emit(snap);
-        };
-        lp.connect(worklet);
-        worklet.connect(silentGain);
-        this.workletNode = worklet;
       } else {
         // Fallback AnalyserNode path when AudioWorklet is unavailable
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 1024;
-        lp.connect(analyser);
-        analyser.connect(silentGain);
-        this.fallbackAnalyser = analyser;
-        this.startAnalyserFallback(ctx, analyser);
+        this.startAnalyserEngine(ctx, lp, silentGain);
       }
 
       this.emit({
@@ -206,7 +226,7 @@ export class LiveDetectorController {
       this.cleanupNodesAndStream();
       this.isRunning = false;
       audioContextManager.releaseContext(CONSUMER_ID);
-      const message = mapMediaErrorMessage(err);
+      const message = mapAnalysisStartupErrorMessage(err);
       this.emit({
         status: 'error',
         bpm: null,
@@ -251,6 +271,19 @@ export class LiveDetectorController {
 
   dispose(): void {
     this.stop();
+  }
+
+  private startAnalyserEngine(
+    ctx: AudioContext,
+    input: AudioNode,
+    sink: AudioNode,
+  ): void {
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    input.connect(analyser);
+    analyser.connect(sink);
+    this.fallbackAnalyser = analyser;
+    this.startAnalyserFallback(ctx, analyser);
   }
 
   private startAnalyserFallback(ctx: AudioContext, analyser: AnalyserNode): void {
@@ -311,21 +344,24 @@ export class LiveDetectorController {
     this.fallbackRafId = requestAnimationFrame(tick);
   }
 
+  private teardownWorkletNode(): void {
+    if (!this.workletNode) return;
+    this.workletNode.port.onmessage = null;
+    try {
+      this.workletNode.disconnect();
+    } catch {
+      // ignore
+    }
+    this.workletNode = null;
+  }
+
   private cleanupNodesAndStream(): void {
     for (const { track, fn } of this.trackEndedListeners) {
       track.removeEventListener('ended', fn);
     }
     this.trackEndedListeners = [];
 
-    if (this.workletNode) {
-      this.workletNode.port.onmessage = null;
-      try {
-        this.workletNode.disconnect();
-      } catch {
-        // ignore
-      }
-      this.workletNode = null;
-    }
+    this.teardownWorkletNode();
 
     for (const node of [
       this.fallbackAnalyser,

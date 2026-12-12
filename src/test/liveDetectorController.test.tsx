@@ -5,7 +5,7 @@ import { LiveDetectorController } from '../modules/live-detector/services/liveDe
 import { audioContextManager } from '../shared/audio/audioContextManager';
 import { DEFAULT_PREFERENCES } from '../shared/storage/preferencesStore';
 
-function setupMockMediaEnvironment() {
+function setupMockMediaEnvironment(options: { worklet?: boolean } = {}) {
   const stopTrack = vi.fn();
   const trackListeners = new Map<string, Set<() => void>>();
 
@@ -48,27 +48,45 @@ function setupMockMediaEnvironment() {
     getFloatTimeDomainData: vi.fn((arr: Float32Array) => arr.fill(0)),
   });
 
+  const addModule = vi.fn(async () => {});
+
   const mockCtx = {
     currentTime: 0,
     state: 'running' as AudioContextState,
     destination: {},
-    audioWorklet: { addModule: vi.fn(async () => {}) },
+    audioWorklet: { addModule },
     createMediaStreamSource: vi.fn(() => makeNode()),
     createBiquadFilter: vi.fn(() => makeNode()),
     createGain: vi.fn(() => makeNode()),
     createAnalyser: vi.fn(() => makeNode()),
   } as unknown as AudioContext;
 
-  // Ensure AudioContext constructor exists for capability detection
-  vi.stubGlobal('AudioContext', function MockAudioContext() {
+  function MockAudioContext() {
     return mockCtx;
-  });
-  vi.stubGlobal('AudioWorkletNode', undefined); // Test AnalyserNode path cleanly in jsdom
+  }
+  if (options.worklet) {
+    Object.defineProperty(MockAudioContext.prototype, 'audioWorklet', {
+      value: {},
+      configurable: true,
+    });
+    vi.stubGlobal(
+      'AudioWorkletNode',
+      class MockAudioWorkletNode {
+        port = { onmessage: null as ((event: MessageEvent) => void) | null };
+        connect = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+  } else {
+    // Exercise the AnalyserNode path cleanly in jsdom.
+    vi.stubGlobal('AudioWorkletNode', undefined);
+  }
+  vi.stubGlobal('AudioContext', MockAudioContext);
 
   vi.spyOn(audioContextManager, 'ensureResumed').mockResolvedValue(mockCtx);
   const releaseSpy = vi.spyOn(audioContextManager, 'releaseContext').mockImplementation(() => {});
 
-  return { mockTrack, stopTrack, getUserMedia, releaseSpy };
+  return { mockTrack, stopTrack, getUserMedia, addModule, releaseSpy };
 }
 
 describe('LiveDetectorController & LiveDetectorView', () => {
@@ -103,6 +121,29 @@ describe('LiveDetectorController & LiveDetectorView', () => {
 
     // Repeated start / stop remains clean
     await controller.start();
+    controller.stop();
+    expect(controller.getIsRunning()).toBe(false);
+  });
+
+  it('falls back to the AnalyserNode engine when the AudioWorklet module fails to load', async () => {
+    const { addModule, getUserMedia } = setupMockMediaEnvironment({ worklet: true });
+    addModule.mockRejectedValueOnce(new Error('Worklet blocked'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const snapshots: string[] = [];
+
+    const controller = new LiveDetectorController(DEFAULT_PREFERENCES.liveDetector, {
+      onSnapshot: (s) => snapshots.push(s.status),
+    });
+
+    await controller.start();
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(addModule).toHaveBeenCalledTimes(1);
+    expect(controller.getIsRunning()).toBe(true);
+    expect(snapshots).toContain('listening');
+    expect(snapshots).not.toContain('error');
+    expect(warn).toHaveBeenCalled();
+
     controller.stop();
     expect(controller.getIsRunning()).toBe(false);
   });
