@@ -81,6 +81,18 @@ npx cap build android \
   --signing-type apksigner
 ```
 
+### iOS (xtool on Linux)
+
+Build, package, or run the iOS wrapper app (`ios-xtool/`) without Xcode using [xtool](https://xtool.sh):
+
+```bash
+npm run native:ios:xtool:build   # Build dist/ -> sync ios-xtool/Resources/WebApp -> build bpm_studio.app
+npm run native:ios:xtool:ipa     # Package ios-xtool/xtool/bpm_studio.ipa
+npm run native:ios:xtool:run     # Build, sign, install, and launch on a connected iOS device
+```
+
+Pass `-- --no-web-build` to reuse an existing `dist/` build without re-running Vite.
+
 ## PWA Installation & Offline Verification
 
 1. Build and serve the production output over `localhost` or HTTPS:

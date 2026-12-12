@@ -15,7 +15,10 @@
     "native:android": "npm run build && cap sync android && cap open android",
     "native:android:apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
     "native:android:run": "bash scripts/android-run.sh",
-    "native:ios": "npm run build && cap sync ios && cap open ios"
+    "native:ios": "npm run build && cap sync ios && cap open ios",
+    "native:ios:xtool:build": "bash scripts/ios-xtool.sh build",
+    "native:ios:xtool:ipa": "bash scripts/ios-xtool.sh ipa",
+    "native:ios:xtool:run": "bash scripts/ios-xtool.sh run"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.1",

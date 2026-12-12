@@ -8,6 +8,9 @@ const manifestPath = path.resolve(
 );
 const manifest = readFileSync(manifestPath, 'utf8');
 
+const iosXtoolPlistPath = path.resolve(process.cwd(), 'ios-xtool/Info.plist');
+const iosXtoolPlist = readFileSync(iosXtoolPlistPath, 'utf8');
+
 describe('Android WebView microphone permissions', () => {
   it('declares both permissions Chromium requires for getUserMedia audio', () => {
     // Chromium logs "Requires MODIFY_AUDIO_SETTINGS and RECORD_AUDIO. No audio
@@ -15,5 +18,12 @@ describe('Android WebView microphone permissions', () => {
     // either permission is missing from the merged manifest.
     expect(manifest).toContain('android.permission.RECORD_AUDIO');
     expect(manifest).toContain('android.permission.MODIFY_AUDIO_SETTINGS');
+  });
+});
+
+describe('iOS xtool microphone permissions', () => {
+  it('declares NSMicrophoneUsageDescription and local networking in Info.plist', () => {
+    expect(iosXtoolPlist).toContain('NSMicrophoneUsageDescription');
+    expect(iosXtoolPlist).toContain('NSAllowsLocalNetworking');
   });
 });
