@@ -35,6 +35,8 @@ An offline-first, installable Progressive Web Application (PWA) for analyzing, d
 
 ## Development & Build
 
+See [`BUILD.md`](./BUILD.md) and [`DEPLOY.md`](./DEPLOY.md) for complete **debug/developer** and **release/production** instructions across Web/PWA, Android, and iOS.
+
 ```bash
 npm install
 npm run dev         # Local dev server (http://localhost:5173)
