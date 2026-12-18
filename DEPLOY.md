@@ -32,6 +32,51 @@ BPM Studio is a pure client-side static PWA with no backend or SSR requirements:
    - **SPA fallback**: Configure unknown routes to fall back to `/index.html` (matching `workbox.navigateFallback: '/index.html'` in `vite.config.ts`).
    - **Cache headers**: Serve `sw.js` and `index.html` with `Cache-Control: no-cache` (or short max-age) so browsers detect new Workbox updates promptly, while hashed files in `dist/assets/` can be cached long-term.
 
+### GitHub Pages (Automated)
+
+The repository includes [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml).
+Every push to `main` and each manual workflow run builds and deploys `dist/` to GitHub Pages.
+The workflow runs the type-check and test suite before deploying. It sets `GITHUB_PAGES=true`
+so Vite emits project-relative asset, PWA manifest, and offline navigation paths for
+`https://luchorocha.github.io/bpm-studio/`; local and native builds continue to use `/`.
+
+#### One-time repository setup
+
+1. Push the workflow to the repository's `main` branch.
+2. On GitHub, open **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**. Do not select
+   **Deploy from a branch**; the workflow publishes the built artifact.
+4. Open **Actions → Deploy to GitHub Pages** and confirm the first workflow run succeeds.
+   The deployed site URL is shown in the `github-pages` environment and in the Pages
+   settings. On this repository it is `https://luchorocha.github.io/bpm-studio/`.
+
+The workflow uses the repository's `GITHUB_TOKEN` with only `contents: read`, `pages: write`,
+and `id-token: write` permissions. No personal access token or deployment secret is required.
+
+#### Deploying future changes
+
+1. Make and test the change locally:
+   ```bash
+   npm ci
+   npm run typecheck
+   npm test
+   npm run build
+   ```
+2. Commit and push changes to `main`. A push automatically starts **Deploy to GitHub Pages**.
+   For review, work on a branch first; only changes merged or pushed to `main` are published.
+3. In **Actions**, open the run and wait for both the `build` and `deploy` jobs to pass. A
+   failed type-check or test prevents deployment. The `github-pages` environment links to
+   the deployed URL.
+4. To redeploy the current `main` revision without a new commit, use **Actions → Deploy to
+   GitHub Pages → Run workflow**, select `main`, and start the run.
+5. After deployment, open the Pages URL and smoke-test the landing page, install prompt /
+   platform instructions, and each of the four tools. For PWA/offline changes, also verify
+   the **Offline ready** status and reload with the browser offline.
+
+To change the default deployment branch, update the `push.branches` filter in the workflow.
+If the repository name or Pages URL changes, update the `/bpm-studio/` base path in
+`vite.config.ts` and the URL in this guide together.
+
 ---
 
 ## 2. Android

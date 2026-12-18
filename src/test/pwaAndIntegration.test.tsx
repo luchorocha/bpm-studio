@@ -49,7 +49,10 @@ describe('PWA Manifest, Update Guard & Full Module Navigation', () => {
   it('navigates across all four live module UIs without placeholders', async () => {
     render(<App />);
 
-    // Default Metronome
+    expect(screen.getByRole('heading', { name: /find the pulse/i })).toBeInTheDocument();
+
+    // Metronome
+    fireEvent.click(screen.getAllByRole('button', { name: /metronome/i })[0]!);
     expect(screen.getByRole('button', { name: /start metronome/i })).toBeInTheDocument();
 
     // Tap Tempo

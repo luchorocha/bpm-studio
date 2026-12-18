@@ -7,6 +7,7 @@ import { TapTempoView } from '../modules/tap-tempo/components/TapTempoView';
 import { PwaUpdateBanner } from '../shared/components/PwaUpdateBanner';
 import { useInstallPrompt } from '../shared/hooks/useInstallPrompt';
 import { useOnlineStatus } from '../shared/hooks/useOnlineStatus';
+import { LandingPage } from './LandingPage';
 import {
   addAnalyzerHistoryEntry,
   DEFAULT_PREFERENCES,
@@ -48,15 +49,29 @@ function applyThemeAttribute(theme: ThemeMode): void {
   }
 }
 
+function isStandaloneAppLaunch(): boolean {
+  const displayMode =
+    typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
+  const iosStandalone =
+    typeof navigator !== 'undefined' &&
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return displayMode || iosStandalone || Capacitor.isNativePlatform();
+}
+
 export function App() {
   const [prefs, setPrefs] = useState<AppPreferences>(DEFAULT_PREFERENCES);
+  const [isLandingPage, setIsLandingPage] = useState(() => {
+    const hash = window.location.hash;
+    if (hash === '' || hash === '#') return !isStandaloneAppLaunch();
+    return hash === '#/home' || hash === '#install-guide';
+  });
   const [activeModule, setActiveModule] = useState<ModuleId>(() => {
     return getModuleFromHash(window.location.hash) ?? DEFAULT_PREFERENCES.lastModule;
   });
   const [isAudioActive, setIsAudioActive] = useState(false);
 
   const isOnline = useOnlineStatus();
-  const { canInstall, triggerInstall } = useInstallPrompt();
+  const { canInstall, isInstalled, triggerInstall } = useInstallPrompt();
 
   useEffect(() => {
     let mounted = true;
@@ -82,7 +97,10 @@ export function App() {
       const fromHash = getModuleFromHash(window.location.hash);
       if (fromHash) {
         setActiveModule(fromHash);
+        setIsLandingPage(false);
         void saveLastModule(fromHash);
+      } else if (window.location.hash === '' || window.location.hash === '#' || window.location.hash === '#/home') {
+        setIsLandingPage(true);
       }
     };
     window.addEventListener('hashchange', onHashChange);
@@ -91,6 +109,7 @@ export function App() {
 
   const handleSelectModule = useCallback((id: ModuleId) => {
     setActiveModule(id);
+    setIsLandingPage(false);
     window.location.hash = `#/${id}`;
     void saveLastModule(id);
   }, []);
@@ -155,36 +174,49 @@ export function App() {
       }}
       banner={<PwaUpdateBanner isAudioActive={isAudioActive} />}
     >
-      <div className="module-header">
-        <h2 className="module-title">{currentModule.label}</h2>
-      </div>
-
-      {activeModule === 'analyzer' ? (
-        <AudioAnalyzerView
-          recentAnalyses={prefs.recentAnalyses}
-          onRecordHistory={handleRecordAnalyzerHistory}
-          onSendToMetronome={handleSendBpmToMetronome}
-          onPlaybackActiveChange={setIsAudioActive}
-        />
-      ) : activeModule === 'live' ? (
-        <LiveDetectorView
-          settings={prefs.liveDetector}
-          onUpdateSettings={handleUpdateLiveSettings}
-          onSendToMetronome={handleSendBpmToMetronome}
-          onActiveChange={setIsAudioActive}
-        />
-      ) : activeModule === 'tap' ? (
-        <TapTempoView
-          settings={prefs.tapTempo}
-          onUpdateSettings={handleUpdateTapSettings}
-          onSendToMetronome={handleSendBpmToMetronome}
+      {isLandingPage ? (
+        <LandingPage
+          canInstall={canInstall}
+          isInstalled={isInstalled || isStandaloneAppLaunch()}
+          onInstall={() => {
+            void triggerInstall();
+          }}
+          onSelectModule={handleSelectModule}
         />
       ) : (
-        <MetronomeView
-          config={prefs.metronome}
-          onUpdateConfig={handleUpdateMetronomeConfig}
-          onPlaybackActiveChange={setIsAudioActive}
-        />
+        <>
+          <div className="module-header">
+            <h2 className="module-title">{currentModule.label}</h2>
+          </div>
+
+          {activeModule === 'analyzer' ? (
+            <AudioAnalyzerView
+              recentAnalyses={prefs.recentAnalyses}
+              onRecordHistory={handleRecordAnalyzerHistory}
+              onSendToMetronome={handleSendBpmToMetronome}
+              onPlaybackActiveChange={setIsAudioActive}
+            />
+          ) : activeModule === 'live' ? (
+            <LiveDetectorView
+              settings={prefs.liveDetector}
+              onUpdateSettings={handleUpdateLiveSettings}
+              onSendToMetronome={handleSendBpmToMetronome}
+              onActiveChange={setIsAudioActive}
+            />
+          ) : activeModule === 'tap' ? (
+            <TapTempoView
+              settings={prefs.tapTempo}
+              onUpdateSettings={handleUpdateTapSettings}
+              onSendToMetronome={handleSendBpmToMetronome}
+            />
+          ) : (
+            <MetronomeView
+              config={prefs.metronome}
+              onUpdateConfig={handleUpdateMetronomeConfig}
+              onPlaybackActiveChange={setIsAudioActive}
+            />
+          )}
+        </>
       )}
     </AppShell>
   );

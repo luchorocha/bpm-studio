@@ -17,6 +17,7 @@ describe('App Shell & Navigation', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'BPM Studio' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /find the pulse/i })).toBeInTheDocument();
 
     const tapButtons = screen.getAllByRole('button', { name: /tap/i });
     await user.click(tapButtons[0]!);
@@ -27,6 +28,21 @@ describe('App Shell & Navigation', () => {
     const analyzerButtons = screen.getAllByRole('button', { name: /analyzer/i });
     await user.click(analyzerButtons[0]!);
     expect(screen.getByRole('heading', { name: 'Audio Analyzer' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'BPM Studio home' }));
+    expect(screen.getByRole('heading', { name: /find the pulse/i })).toBeInTheDocument();
+  });
+
+  it('opens the last-used tool instead of the landing page in a standalone PWA', () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
+    try {
+      render(<App />);
+
+      expect(screen.getByRole('button', { name: /start metronome/i })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /find the pulse/i })).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('toggles theme from the header burger menu and updates document data-theme attribute', async () => {
