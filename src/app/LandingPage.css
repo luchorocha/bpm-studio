@@ -325,6 +325,10 @@
   margin-top: 4px;
 }
 
+.landing-install-steps-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .landing-install-step {
   display: flex;
   gap: 12px;

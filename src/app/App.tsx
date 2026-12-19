@@ -59,8 +59,10 @@ function isStandaloneAppLaunch(): boolean {
 }
 
 export function App() {
+  const isNative = Capacitor.isNativePlatform();
   const [prefs, setPrefs] = useState<AppPreferences>(DEFAULT_PREFERENCES);
   const [isLandingPage, setIsLandingPage] = useState(() => {
+    if (isNative) return false;
     const hash = window.location.hash;
     if (hash === '' || hash === '#') return !isStandaloneAppLaunch();
     return hash === '#/home' || hash === '#install-guide';
@@ -71,7 +73,7 @@ export function App() {
   const [isAudioActive, setIsAudioActive] = useState(false);
 
   const isOnline = useOnlineStatus();
-  const { canInstall, isInstalled, triggerInstall } = useInstallPrompt();
+  const { canInstall, isInstalled, supportsAppleHomeScreenInstall, triggerInstall } = useInstallPrompt();
 
   useEffect(() => {
     let mounted = true;
@@ -100,12 +102,12 @@ export function App() {
         setIsLandingPage(false);
         void saveLastModule(fromHash);
       } else if (window.location.hash === '' || window.location.hash === '#' || window.location.hash === '#/home') {
-        setIsLandingPage(true);
+        setIsLandingPage(!isNative);
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [isNative]);
 
   const handleSelectModule = useCallback((id: ModuleId) => {
     setActiveModule(id);
@@ -174,10 +176,11 @@ export function App() {
       }}
       banner={<PwaUpdateBanner isAudioActive={isAudioActive} />}
     >
-      {isLandingPage ? (
+      {isLandingPage && !isNative ? (
         <LandingPage
           canInstall={canInstall}
           isInstalled={isInstalled || isStandaloneAppLaunch()}
+          supportsAppleHomeScreenInstall={supportsAppleHomeScreenInstall}
           onInstall={() => {
             void triggerInstall();
           }}

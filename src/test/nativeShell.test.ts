@@ -129,6 +129,19 @@ describe('Native SystemBars theme synchronization', () => {
     vi.doUnmock('@capacitor/core');
   });
 
+  it('opens the app directly instead of showing the landing page in the native shell', async () => {
+    setNativeBridge(true);
+    window.location.hash = '#/home';
+
+    const { App } = await import('../app/App');
+    render(createElement(App));
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: /audio analyzer|live detector|tap tempo|metronome/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /find the pulse/i })).not.toBeInTheDocument();
+  });
+
   it('does not invoke SystemBars native bridge in a regular browser', async () => {
     const setStyleMock = vi.fn(async () => undefined);
     setNativeBridge(false);

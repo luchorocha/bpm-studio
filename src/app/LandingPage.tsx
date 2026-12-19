@@ -4,11 +4,20 @@ import './LandingPage.css';
 interface LandingPageProps {
   canInstall: boolean;
   isInstalled: boolean;
+  supportsAppleHomeScreenInstall: boolean;
   onInstall: () => void;
   onSelectModule: (id: (typeof MODULES)[number]['id']) => void;
 }
 
-export function LandingPage({ canInstall, isInstalled, onInstall, onSelectModule }: LandingPageProps) {
+export function LandingPage({
+  canInstall,
+  isInstalled,
+  supportsAppleHomeScreenInstall,
+  onInstall,
+  onSelectModule,
+}: LandingPageProps) {
+  const canInstallManually = supportsAppleHomeScreenInstall && !isInstalled;
+
   return (
     <div className="landing-page">
       <section className="landing-hero" aria-labelledby="landing-title">
@@ -23,20 +32,24 @@ export function LandingPage({ canInstall, isInstalled, onInstall, onSelectModule
             right in your browser.
           </p>
           <div className="landing-actions">
-            {canInstall ? (
+            {canInstall && !isInstalled ? (
               <button type="button" className="btn btn-primary" onClick={onInstall}>
                 Install BPM Studio
               </button>
+            ) : canInstallManually ? (
+              <a className="btn btn-primary" href="#install-guide">
+                Add to Home Screen
+              </a>
             ) : isInstalled ? (
               <button type="button" className="btn btn-primary" onClick={() => onSelectModule('analyzer')}>
                 Explore the tools
               </button>
             ) : (
-              <a className="btn btn-primary" href="#install-guide">
-                Install on this device
-              </a>
+              <button type="button" className="btn btn-primary" onClick={() => onSelectModule('analyzer')}>
+                Explore the tools
+              </button>
             )}
-            {canInstall || !isInstalled ? (
+            {(canInstall && !isInstalled) || canInstallManually ? (
               <button type="button" className="btn landing-secondary-action" onClick={() => onSelectModule('analyzer')}>
                 Explore the tools
               </button>
@@ -101,33 +114,36 @@ export function LandingPage({ canInstall, isInstalled, onInstall, onSelectModule
       <section className="landing-install" id="install-guide" aria-labelledby="install-title">
         <div className="landing-install-heading">
           <p className="landing-kicker">Take it with you</p>
-          <h2 id="install-title">{isInstalled ? 'You’re all set.' : 'Add BPM Studio to your home screen.'}</h2>
-          <p>Install availability depends on your browser. If an install prompt isn’t available, use the steps for your device.</p>
+          <h2 id="install-title">
+            {isInstalled
+              ? 'You’re all set.'
+              : canInstall
+                ? 'Install BPM Studio on this device.'
+                : canInstallManually
+                  ? 'Add BPM Studio to your home screen.'
+                  : 'Use BPM Studio in this browser.'}
+          </h2>
+          <p>
+            {isInstalled
+              ? 'BPM Studio is ready whenever you are.'
+              : canInstall
+                ? 'Your browser supports PWA installation. Choose “Install BPM Studio” above to add it to your device.'
+                : canInstallManually
+                  ? 'On iPhone or iPad, open this page in Safari, tap Share, then choose Add to Home Screen.'
+                  : 'This browser does not currently offer an installation option. You can still use all BPM Studio tools here.'}
+          </p>
         </div>
-        <div className="landing-install-steps">
-          <div className="landing-install-step">
-            <span className="landing-step-number">01</span>
-            <div>
-              <h3>iPhone or iPad</h3>
-              <p>Open this page in Safari, tap <strong>Share</strong>, then choose <strong>Add to Home Screen</strong>.</p>
+        {canInstallManually ? (
+          <div className="landing-install-steps landing-install-steps-single">
+            <div className="landing-install-step">
+              <span className="landing-step-number">01</span>
+              <div>
+                <h3>iPhone or iPad</h3>
+                <p>In Safari, tap <strong>Share</strong>, then choose <strong>Add to Home Screen</strong>.</p>
+              </div>
             </div>
           </div>
-          <div className="landing-install-step">
-            <span className="landing-step-number">02</span>
-            <div>
-              <h3>Android</h3>
-              <p>In Chrome, open the menu and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
-            </div>
-          </div>
-          <div className="landing-install-step">
-            <span className="landing-step-number">03</span>
-            <div>
-              <h3>Desktop</h3>
-              <p>Use the install icon in your browser’s address bar, or choose <strong>Install</strong> from its menu.</p>
-            </div>
-          </div>
-        </div>
-        <p className="landing-install-note">No install option? Keep using BPM Studio in this browser; the tools are still available here.</p>
+        ) : null}
       </section>
     </div>
   );
